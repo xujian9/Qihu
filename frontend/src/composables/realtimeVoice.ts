@@ -18,6 +18,7 @@ type Capture = AsrProvider & { capturing: Readonly<{ value: boolean }>; canStop:
 type VoiceReply = { text: string; key: string; deliveredInVideo?: boolean }
 interface Options {
   request(text: string, signal: AbortSignal, original?: string): Promise<VoiceReply>
+  confirmAll?: boolean
   play(reply: VoiceReply, events: PlaybackEvents): void
   stopPlayback(): void
   keepDraft(text: string, original?: string, requiresEdit?: boolean): void
@@ -143,9 +144,9 @@ export function useRealtimeVoice(
     partial.value = ''
     if (speechEndedAt !== undefined) metrics.value.speechEndToFinalMs = elapsed(speechEndedAt)
     asr.cancel()
-    if (detail) {
+    if (detail || options.confirmAll) {
       dialect.value = detail
-      review.value = detail.normalized
+      review.value = detail?.normalized ?? text
       state.value = 'CONFIRMING'
       return
     }

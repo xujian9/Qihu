@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { errorMessage } from '../../api'
 import { experience } from '../../api/experience'
+import { personal } from '../../api/personalMemory'
 import { onMemoryInvalidation } from '../../composables/memoryEvents'
 import { useSpeech } from '../../composables/speech'
 import { useStreamSpeech } from '../../composables/streamSpeech'
@@ -9,7 +10,7 @@ import { photoInvalidationKey } from '../../domain/photoInvalidation'
 import type { Account } from '../../types'
 import { useSession } from '../../stores/session'
 
-const props = defineProps<{ embedded?: boolean; familyPhotoId?: string }>()
+const props = defineProps<{ embedded?: boolean; familyPhotoId?: string; conversationId?: string }>()
 const session = useSession()
 const source = ref('')
 const result = ref<Awaited<ReturnType<typeof experience.image>>>()
@@ -18,6 +19,7 @@ const busy = ref(false)
 const selectedImage = ref<File>()
 const question = ref('')
 const observation = ref<{ status: string; answer: string }>()
+let imageConversation: string | undefined
 const vision = ref('')
 const voices = ref<Awaited<ReturnType<typeof experience.voices>>>([])
 const choice = ref('')
@@ -101,6 +103,7 @@ function clear() {
   selectedImage.value = undefined
   question.value = ''
   observation.value = undefined
+  imageConversation = undefined
   busy.value = false
   error.value = ''
 }
@@ -175,9 +178,12 @@ async function askAboutImage() {
   busy.value = true
   error.value = ''
   try {
+    const conversation = props.conversationId || imageConversation || await personal.open(account, request.signal)
+    request.signal.throwIfAborted()
+    imageConversation = conversation
     const answer = file
-      ? await experience.imageQuestion(account, file, question.value.trim(), request.signal)
-      : await experience.observePhoto(account, photoId!, question.value.trim(), request.signal)
+      ? await experience.imageQuestion(account, file, question.value.trim(), request.signal, conversation)
+      : await experience.observePhoto(account, photoId!, question.value.trim(), request.signal, conversation)
     if (active === request) {
       observation.value = answer
       if (!file && photoId && 'photo_version' in answer && typeof answer.photo_version === 'string') {
@@ -199,6 +205,7 @@ onMounted(() => {
 })
 function hideOrInvalidate() { if (!selectedImage.value) invalidateObservation() }
 watch(() => props.familyPhotoId, hideOrInvalidate)
+watch(() => session.epoch, clear)
 onBeforeUnmount(() => {
   clear(); stopPreview()
   window.removeEventListener('storage', observeStorage)

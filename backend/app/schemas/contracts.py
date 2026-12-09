@@ -196,6 +196,13 @@ class MemorySearch(Input):
     limit: int = Field(default=5, ge=1, le=10)
 
 
+class SpeechTurn(Input):
+    original: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    language: Literal["zh-CN", "zh-HK", "en-US"]
+    confirmed: bool
+    source: Literal["browser", "server", "unspecified"] = "unspecified"
+
+
 class TextTurn(Input):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
     propose_memory: bool = False
@@ -204,6 +211,7 @@ class TextTurn(Input):
     previous_question: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
     video_session_id: Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_-]{32}$")] | None = None
     dialect_original: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] | None = None
+    speech: SpeechTurn | None = None
 
 
 class Note(Input):

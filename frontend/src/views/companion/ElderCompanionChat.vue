@@ -10,7 +10,7 @@ import TextTurnEvidence from '../../components/common/TextTurnEvidence.vue'
 import CompanionSettings from '../../components/common/CompanionSettings.vue'
 import ElderMedia from './ElderMedia.vue'
 import { api, errorMessage, mockMode } from '../../api'
-import { localTest, personal } from '../../api/personalMemory'
+import { localTest, personal, type SpeechOrigin } from '../../api/personalMemory'
 import { experience, moodLabels, type CompanionPreferences, type EmotionCue, type Mood } from '../../api/experience'
 import { familyAlbumApi, fetchAlbum } from '../../api/familyAlbum'
 import type { FamilyPhoto } from '../../types/album'
@@ -53,6 +53,7 @@ const modelConsent = ref(false)
 const modelAvailable = ref(false)
 const cancelled = ref(false)
 const voiceDraft = ref(false)
+const voiceOriginal = ref<string>()
 const dialectDraft = ref<string>()
 const dialectDraftToEdit = ref<string>()
 const preferences = ref<CompanionPreferences>()
@@ -122,6 +123,7 @@ const {
   checkPermission: checkMicPermission,
   start: startVoice, stop: stopVoice, cancel: cancelVoice,
 } = useVoiceInput((text) => {
+  voiceOriginal.value = text.slice(0, 300)
   const joined = [input.value.trim(), text].filter(Boolean).join(' ')
   input.value = joined.slice(0, 300)
   remember.value = false
@@ -158,6 +160,7 @@ const {
   start: startRealtime, stop: stopRealtime, stopListening, interrupt, networkLost, networkRestored,
 } = useRealtimeVoice({
   request: askVoice,
+  confirmAll: true,
   play: ({ text, key }, events) => {
     const account = session.account
     const fallback = () => speak(text, key, session.data?.preferences.voice ?? '温和女声', events, speechOptions.value)
@@ -167,6 +170,7 @@ const {
   language: proofLanguage,
   stopPlayback: stopSpeaking,
   keepDraft(text, original, requiresEdit) {
+    voiceOriginal.value = (original || text).slice(0, 300)
     if (original) {
       input.value = text
       dialectDraft.value = original
@@ -269,6 +273,7 @@ watch(() => [session.account, session.epoch] as const, async ([account, epoch], 
     input.value = ''
     deferredVoiceDraft.value = ''
     voiceDraft.value = false
+    voiceOriginal.value = undefined
     dialectDraft.value = undefined
     remember.value = false
     modelConsent.value = false
@@ -448,6 +453,7 @@ function fillPrompt(text: string) {
   voiceDraft.value = false
   dialectDraft.value = undefined
   input.value = text
+  voiceOriginal.value = undefined
   editor.value?.focus({ preventScroll: true })
 }
 
@@ -484,7 +490,7 @@ function restart() {
   void nextTick(() => editor.value?.focus({ preventScroll: true }))
 }
 
-async function ask(question: string, signal: AbortSignal, saveMemory: boolean, allowModel: boolean, dialectOriginal?: string) {
+async function ask(question: string, signal: AbortSignal, saveMemory: boolean, allowModel: boolean, original?: string, spoken = false) {
   const account = session.account
   const epoch = session.epoch
   if (!account?.elderId) throw new Error('请先登录并绑定老人档案。')
@@ -497,10 +503,16 @@ async function ask(question: string, signal: AbortSignal, saveMemory: boolean, a
   if (!chat.conversation) chat.setConversation(id)
   const previous = chat.messages.at(-1)
   const previousStatus = previous?.turn?.status
-  const videoId = saveMemory || dialectOriginal || videoReadyMs.value === undefined ? undefined : video.value?.id
+  const language = proofLanguage() as SpeechOrigin['language']
+  const dialectOriginal = language === 'zh-HK' ? original : undefined
+  const speech: SpeechOrigin | undefined = spoken ? {
+    original: original || question, language, confirmed: true, source: 'unspecified',
+  } : undefined
+  const videoId = saveMemory || dialectOriginal || (spoken && language === 'zh-HK') ||
+    videoReadyMs.value === undefined ? undefined : video.value?.id
   const result = await personal.turn(account, id, question, saveMemory, allowModel,
     previousStatus && ['candidate_pending', 'no_candidate', 'private_content'].includes(previousStatus)
-      ? '' : previous?.question, 'companion', signal, videoId, dialectOriginal)
+      ? '' : previous?.question, 'companion', signal, videoId, dialectOriginal, speech)
   check()
   if (!session.memoryOnline && (result.private_context || result.evidence.some(({ kind }) => kind === 'personal'))) {
     throw new Error('记忆访问需要重新核验，请稍后再试。')
@@ -522,11 +534,11 @@ async function ask(question: string, signal: AbortSignal, saveMemory: boolean, a
   return { key, deliveredInVideo: Boolean(videoId && result.video_delivery === 'live') }
 }
 
-async function askVoice(question: string, signal: AbortSignal, dialectOriginal?: string) {
+async function askVoice(question: string, signal: AbortSignal, original?: string) {
   pending.value = question
   if (nearBottom.value) void scrollToLatest()
   try {
-    const { key, deliveredInVideo } = await ask(question, signal, false, false, dialectOriginal)
+    const { key, deliveredInVideo } = await ask(question, signal, false, false, original, true)
     await nextTick()
     signal.throwIfAborted()
     const body = log.value?.querySelector<HTMLElement>('[data-reply="' + key + '"] .chat-markdown')
@@ -558,6 +570,7 @@ function correctTranscript() {
   if (!text) return
   returnToTyping()
   input.value = text
+  voiceOriginal.value = text
   voiceDraft.value = true
   remember.value = modelConsent.value = false
 }
@@ -582,12 +595,14 @@ async function send() {
       chat.append({ question, answer: conversation.answer, topic: conversation.topic })
     } else {
       if (hasActiveManagedCaption()) await interruptVideoOutput()
-      await ask(question, request.signal, !dialectDraft.value && remember.value,
-        !dialectDraft.value && modelAvailable.value && !remember.value && modelConsent.value, dialectDraft.value)
+      await ask(question, request.signal, !voiceDraft.value && remember.value,
+        !voiceDraft.value && modelAvailable.value && !remember.value && modelConsent.value,
+        voiceDraft.value ? dialectDraft.value || voiceOriginal.value : undefined, voiceDraft.value)
     }
     input.value = ''
     dialectDraft.value = undefined
     voiceDraft.value = false
+    voiceOriginal.value = undefined
     cancelVoice()
     remember.value = false
     modelConsent.value = false
@@ -750,7 +765,7 @@ async function send() {
           </section>
 
           <p v-if="!mockMode && realtimeSupported" id="companion-live-note" class="companion-subtle-footnote">
-            {{ serverAsr ? '录音由栖护转写' : '浏览器可能联网转写' }} · {{ proofLanguage() === 'zh-HK' ? '说完点「说完了」核对后再发送' : '转写后自动发送文字' }} · 栖护不保存录音
+            {{ serverAsr ? '录音由栖护转写' : '浏览器可能联网转写' }} · 核对转写后再确认发送 · 栖护不保存录音
           </p>
         </section>
 
@@ -931,7 +946,7 @@ async function send() {
       <div class="companion-settings-body"><CompanionSettings elder /></div>
     </ElDialog>
     <ElDialog v-if="mediaOpen" v-model="mediaOpen" title="图片与音色" top="5vh" width="min(680px, calc(100% - 32px))">
-      <div class="companion-settings-body"><ElderMedia embedded :family-photo-id="photoFailed ? undefined : familyPhoto?.id" /></div>
+      <div class="companion-settings-body"><ElderMedia embedded :family-photo-id="photoFailed ? undefined : familyPhoto?.id" :conversation-id="chat.conversation || undefined" /></div>
     </ElDialog>
   </section>
 </template>

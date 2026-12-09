@@ -40,7 +40,16 @@ def test_shadow_cannot_change_answer_or_receive_safety_blocked_turn(world, caplo
     app, _, _, _, elder, path = world
     conversation = new_turn(elder, path)
     body = {"text": "最近很开心。"}
-    before = request(elder, "POST", conversation, json=body).json()
+    def outcome():
+        result = request(elder, "POST", conversation, json=body).json()
+        context = result["context"]
+        for key in ("request_id", "timing_ms"):
+            context.pop(key)
+        for step in context["trace"]:
+            step.pop("elapsed_ms")
+        return result
+
+    before = outcome()
     provider = FakeProvider()
     provider.block = True
     shadow = IntentShadow(provider, confidence=.8, timeout=2)
@@ -50,7 +59,7 @@ def test_shadow_cannot_change_answer_or_receive_safety_blocked_turn(world, caplo
     app.state.settings.intent_shadow_enabled = True
     try:
         with caplog.at_level(logging.INFO, "uvicorn.error"):
-            after = request(elder, "POST", conversation, json=body).json()
+            after = outcome()
             assert before == after
             assert provider.entered.wait(2)
             urgent = request(elder, "POST", conversation, json={"text": "我突然胸痛，呼吸困难。"}).json()
@@ -59,7 +68,7 @@ def test_shadow_cannot_change_answer_or_receive_safety_blocked_turn(world, caplo
             request(elder, "POST", conversation, json={"text": "我喜欢听京剧。", "propose_memory": True})
             assert len(provider.calls) == 1
             app.state.settings.intent_shadow_enabled = False
-            assert request(elder, "POST", conversation, json=body).json() == before
+            assert outcome() == before
             assert len(provider.calls) == 1
             provider.release.set()
             shadow.executor.shutdown(wait=True)

@@ -18,6 +18,7 @@ from app.repositories.ownership import audit, elder_access
 from app.schemas.contracts import TextTurn
 from app.services import video_session
 from app.services.care_explanation import professional_passage
+from app.services.care_planning import local_now, today_rows
 from app.services.companion_context import TurnContext
 from app.services.companion_fallback import HEALTH_FOLLOWUP, companionship_reply
 from app.services.companion_preferences import Cue, settings_for, style_reply
@@ -37,6 +38,7 @@ from app.services.companion_quality import (
 from app.services.companion_routing import COMPANION_CONTINUATION, PRONOUN_NAME, corrected_question, is_followup, route
 from app.services.companion_text import ModelOutput, TextModelUnavailable
 from app.services.grounded_reply import INJECTION, checked_claims, elder_memory_reply
+from app.services.multimodal_context import TurnInput
 from app.services.personal_memory import SENSITIVE, fact_scope, lookup, public_memory
 
 router = APIRouter(prefix="/elders/{elder_id}/conversations", tags=["文字陪伴"])
@@ -72,6 +74,8 @@ async def turn(elder_id: str, conversation_id: str, body: TextTurn, request: Req
             except (OSError, TimeoutError):
                 result["video_delivery"] = "unavailable"
         timing = {"total": (perf_counter() - started) * 1000, **getattr(request.state, "care_timing", {})}
+        if "context" in result:
+            result["context"]["timing_ms"] = timing
         response.headers["Server-Timing"] = ", ".join(f"{name};dur={value:.2f}" for name, value in timing.items())
         return result
     except TurnCancelled:
@@ -99,6 +103,13 @@ def execute_turn(elder_id, conversation_id, body, request, db, user, disconnecte
     elder_access(db, user, elder_id, write=True, self_write=True, lock_write=body.propose_memory)
     conversation_access(db, user, elder_id, conversation_id)
     role, actor_id = user.role, user.id
+    if body.speech and (role != "elder" or body.propose_memory or body.allow_model
+                        or (body.video_session_id and (not body.speech.confirmed or body.speech.language == "zh-HK"))):
+        raise forbidden("语音转写仅用于本人当前对话，不能直接保存成记忆或启动其他操作。")
+    if body.speech and body.dialect_original and (
+        body.speech.language != "zh-HK" or body.dialect_original != body.speech.original
+    ):
+        raise Problem(422, "transcript_mismatch", "原始转写不一致，请重新确认。")
     if body.dialect_original and (role != "elder" or body.propose_memory or body.allow_model or body.video_session_id):
         raise forbidden("方言转写仅用于本人的本机对话。")
     if body.video_session_id:
@@ -123,6 +134,15 @@ def run_turn(elder_id, conversation_id, body, request, db, user, disconnected, c
     if disconnected.is_set():
         raise TurnCancelled()
     previous = body.previous_question
+    asr = body.speech.model_dump() if body.speech else (
+        {"original": body.dialect_original, "language": "zh-HK", "confirmed": True, "source": "unspecified",
+         "confirmation_origin": "legacy_submission"}
+        if body.dialect_original else None
+    )
+    if body.speech:
+        asr["confirmation_origin"] = "client_confirmation" if asr["confirmed"] else "pending"
+    input_context = TurnInput(request.state.request_id, request.state.sid, actor_id, elder_id, body.text,
+                              conversation_id=conversation_id, modality="speech" if asr else "text", asr=asr)
     followup = is_followup(body.text, "available")
     verified_previous = context.read() if not body.propose_memory and (
         followup or HEALTH_FOLLOWUP.fullmatch(body.text) or COMPANION_CONTINUATION.fullmatch(body.text)
@@ -181,6 +201,8 @@ def run_turn(elder_id, conversation_id, body, request, db, user, disconnected, c
         return execute(QueryBody(query=query, corpus="all"), request)
 
     def respond(state):
+        if state.get("today_query") and not (state["memory_query"] or state["care_query"]):
+            return RESULT.copy() | {"model_status": "not_executed"}
         reply = answer_turn(state, elder_id, conversation_id, body, request, db, actor_id, role, context)
         if role != "elder" or reply["mode"] != "system" or reply["status"] not in {"model_unavailable", "model_error"}:
             return reply
@@ -237,11 +259,12 @@ def run_turn(elder_id, conversation_id, body, request, db, user, disconnected, c
         reply=respond,
         disconnected=disconnected,
         observe_intents=observe,
+        read_today=True,
     )
     graph_started = perf_counter()
     result = run_graph(
-        {"question": body.text, "previous": previous, "verified_previous": verified_previous,
-         "dialect_original": body.dialect_original or "",
+        {"input": input_context, "question": body.text, "previous": previous, "verified_previous": verified_previous,
+         "dialect_original": body.dialect_original or (asr["original"] if asr and asr["language"] == "zh-HK" else ""),
          "role": role, "topic": body.topic,
          "remember": body.propose_memory, "missing": [], "steps": []},
         tools, request.state.request_id,
@@ -265,7 +288,8 @@ def run_turn(elder_id, conversation_id, body, request, db, user, disconnected, c
         records = [item for item in result["evidence"] if item["kind"] == "personal"]
         # A new snapshot inside the elder lock covers revocations committed during generation.
         db.rollback()
-        current = validate_turn(request, db, actor_id, elder_id, conversation_id, lock=bool(records))
+        pending_plan = result.get("plan_context", {}).get("status") == "read_pending"
+        current = validate_turn(request, db, actor_id, elder_id, conversation_id, lock=bool(records or pending_plan))
         model_records = [item for item in records if item["id"] in result.get("citation_ids", [])]
         if records and (len(personal_ids(db, current, elder_id, records, lock=True)) != len(records)
                         or len(personal_ids(db, current, elder_id, model_records, model=True, lock=True)) != len(model_records)):
@@ -280,6 +304,27 @@ def run_turn(elder_id, conversation_id, body, request, db, user, disconnected, c
                 result = RESULT | {"status": "memory_changed", "answer": note, "agent_trace": result["agent_trace"],
                                    "model_status": result["model_status"], "evidence_status": "insufficient_evidence"}
             result["subquestions"] = tasks
+        if pending_plan:
+            plan_started = perf_counter()
+            elder = db.get(Elder, elder_id, populate_existing=True)
+            entries = today_rows(db, elder, local_now(), shared_only=role == "family")
+            labels = {"pending": "待完成", "in_progress": "进行中", "completed": "已完成",
+                      "cancelled": "已取消", "paused": "已暂停", "skipped": "已跳过", "failed": "未完成"}
+            eligible = [row for row in entries if (row["active"] or row["status"] in {"completed", "skipped"})
+                        and not SENSITIVE.search(row["title"])]
+            items = [{"id": row["plan_id"], "revision": row["plan_revision"], "title": row["title"],
+                      "at": row["at"].strftime("%H:%M"), "status": row["status"]} for row in eligible[:5]]
+            plan = {"status": "read_only", "items": items, "more": len(eligible) > 5,
+                    "confirmation_required": any(item["status"] == "confirmation_required" for item in result["subquestions"])}
+            lines = [f'{row["at"]} {row["title"]}（{labels.get(row["status"], "状态待确认")}）' for row in items]
+            overview = "今天的照护安排：\n" + "\n".join(lines) if lines else "今天没有可显示的已确认照护安排。"
+            base_answer = result["answer"]
+            result.update(answer="\n\n".join(filter(None, (base_answer, overview))), plan_context=plan)
+            result["video_delivery"] = "screen_only"
+            for step in result["agent_trace"]["steps"]:
+                if step["tool"] == "read_today":
+                    step.update(status="read_only", evidence_count=len(items),
+                                elapsed_ms=round((perf_counter() - plan_started) * 1000, 2))
         tools.check()
         context.save(anchor)
         story_turn = anchor == "话题：虚构故事" and (
@@ -302,14 +347,12 @@ def run_turn(elder_id, conversation_id, body, request, db, user, disconnected, c
         result["video_delivery"] = "screen_only"
         provider = getattr(request.app.state, "p7_video_provider", None)
         if (provider and result["mode"] == "system" and result["status"] in {"model_unavailable", "model_error"}
-                and not result.get("emotion_cue") and not result.get("private_context")
+                and not result.get("emotion_cue") and not result.get("private_context") and not result.get("plan_context")
                 and video_session.active(request, actor_id, elder_id, body.video_session_id)):
             if video_session.is_managed(provider):
                 result["_video_actor"] = actor_id
             else:
                 deliver_video(provider, body.video_session_id, result)
-    if role != "family" or not request.app.state.settings.companion_diagnostics:
-        result.pop("agent_trace", None)
     if tasks := result.get("subquestions"):
         visible = {item["id"] for item in result["evidence"]}
         for task in tasks:
@@ -320,6 +363,9 @@ def run_turn(elder_id, conversation_id, body, request, db, user, disconnected, c
             task["id"] for task in result.get("subquestions", [])
             if task["intent"] == "professional" and explanation["evidence_id"] in task["evidence_ids"]
         ]
+    result["context"] = input_context.public(result)
+    if role != "family" or not request.app.state.settings.companion_diagnostics:
+        result.pop("agent_trace", None)
     return result
 
 

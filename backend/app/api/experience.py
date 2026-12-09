@@ -15,7 +15,7 @@ from pydantic import StringConstraints
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
-from app.agents.care_graph import Tools, run_graph, safety
+from app.agents.care_graph import Tools, run_graph, safety, task_record
 from app.api.memory import conversation_access, self_access
 from app.api.photos import visibility
 from app.core.errors import Problem, forbidden, missing
@@ -46,6 +46,7 @@ from app.services.companion_preferences import (
 )
 from app.services.dialect_metrics import FIELDS
 from app.services.episodes import summaries
+from app.services.multimodal_context import TurnInput, elapsed_ms
 from app.services.personal_memory import SENSITIVE, fact_scope
 
 router = APIRouter(prefix="/elders/{elder_id}", tags=["个性化陪伴"])
@@ -476,13 +477,16 @@ def clean_image(content: bytes, *, for_inference=False):
 def image_question(
     elder_id: str, request: Request, response: Response, db: DB, user: Actor, file: Annotated[UploadFile, File()],
     question: Annotated[str, Form(min_length=1, max_length=300)],
+    conversation_id: Annotated[str | None, Form(max_length=36)] = None,
 ):
     response.headers["Cache-Control"] = "no-store"
-    return visual_turn(elder_id, request, db, user, question, lambda: decode_image(file, for_inference=True)[0])
+    return visual_turn(elder_id, request, db, user, question, lambda: decode_image(file, for_inference=True)[0],
+                       conversation_id=conversation_id)
 
 
 @router.post("/companion-media/photos/{photo_id}/observe")
-def observe_photo(elder_id: str, photo_id: str, body: Note, request: Request, response: Response, db: DB, user: Actor):
+def observe_photo(elder_id: str, photo_id: str, body: Note, request: Request, response: Response, db: DB, user: Actor,
+                  conversation_id: Annotated[str | None, Query(max_length=36)] = None):
     response.headers["Cache-Control"] = "no-store"
     self_access(db, user, elder_id)
     photo = scoped(db, FamilyPhoto, elder_id, photo_id)
@@ -501,15 +505,21 @@ def observe_photo(elder_id: str, photo_id: str, body: Note, request: Request, re
         if current.updated_at != revision:
             raise Problem(409, "photo_changed", "这张照片已更新，请重新打开后再问。")
 
-    result = visual_turn(elder_id, request, db, user, body.text, load, recheck_photo=recheck)
+    result = visual_turn(elder_id, request, db, user, body.text, load, recheck_photo=recheck, photo_id=photo_id,
+                         conversation_id=conversation_id)
     return {**result, "photo_version": revision.isoformat(timespec="microseconds")}
 
 
-def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=None):
+def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=None, photo_id=None, conversation_id=None):
     started = perf_counter()
     self_access(db, user, elder_id)
+    if conversation_id:
+        conversation_access(db, user, elder_id, conversation_id)
     rate_limit(request, "companion_image", 12)
     actor_id, sid = user.id, request.state.sid
+    source_kind = "family_photo" if photo_id else "image_file"
+    interaction = TurnInput(getattr(request.state, "request_id", "image"), sid, actor_id, elder_id, question,
+                            conversation_id=conversation_id, modality="image_text", image_source=source_kind)
 
     def describe():
         if any(word in question.casefold() for word in ("诊断", "是否生病", "健康状态", "有没有病", "是谁", "认出", "认不认得", "叫什么", "是我女儿", "什么关系", "identify", "who is", "diagnose")):
@@ -541,13 +551,39 @@ def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=No
     def out_of_scope(*_):
         raise RuntimeError("Photo questions cannot call text or memory tools")
 
-    result = run_graph({"question": question, "previous": "", "image_turn": True},
+    result = run_graph({"input": interaction, "question": question, "previous": "", "image_turn": True},
                        Tools(out_of_scope, out_of_scope, out_of_scope, out_of_scope, Event(), describe_image=describe),
                        getattr(request.state, "request_id", "image"))
     source = result.get("source", "image_question" if len(result["agent_trace"]["steps"]) > 1 else "safety")
-    timing = {**result.get("timing", {}), "total_ms": round((perf_counter() - started) * 1000, 2)}
+    timing = {**result.get("timing", {}), "total_ms": elapsed_ms(started)}
+    if source != "safety":
+        if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
+            raise unauthorized()
+        elder_access(db, user, elder_id, write=True, self_write=True, serialize=True)
+        if conversation_id:
+            conversation_access(db, user, elder_id, conversation_id)
+        if recheck_photo:
+            recheck_photo()
+        result["vision"] = {"status": result["status"], "source": source_kind,
+                            "observation": result["answer"] if result["status"] in {"observed", "test_provider"} else None,
+                            "provenance": "model_inference", "model": result.get("model"), "reason": result.get("reason")}
+        result["subquestions"] = [task_record("companion", question,
+                                              "direct_answer" if result["status"] in {"observed", "test_provider"}
+                                              else "needs_clarification", "not_needed")]
+        if photo_id and result["status"] in {"observed", "test_provider", "uncertain", "unavailable"}:
+            began = perf_counter()
+            facts = visible_photo_facts(db, user, elder_id, photo_id)
+            result["agent_trace"]["steps"].append({"agent": "memory", "tool": "authorized_photo_links",
+                                                   "status": "ok" if facts else "insufficient",
+                                                   "elapsed_ms": elapsed_ms(began), "evidence_count": len(facts)})
+            if facts:
+                result["answer"] += "\n\n与这张照片关联的已确认回忆：\n" + "\n".join(fact["content"] for fact in facts)
+                result["evidence"] = [{"kind": "personal", **fact} for fact in facts]
+            result["subquestions"].append(task_record("memory", question, "direct_answer" if facts else "insufficient_evidence",
+                                                      "complete", [fact["id"] for fact in facts]))
+    timing["total_ms"] = elapsed_ms(started)
     return {"status": result["status"], "answer": result["answer"], "source": source,
-            "model": result.get("model"), "timing": timing,
+            "model": result.get("model"), "timing": timing, "context": interaction.public(result, timing),
             **({"reason": result["reason"]} if result.get("reason") else {})}
 
 
@@ -564,19 +600,23 @@ def confirmed_photo_story(elder_id: str, photo_id: str, body: Note, request: Req
     # The elder row lock serializes this read with photo edits, fact edits and share changes.
     db.refresh(photo)
     visibility(photo, user)
+    facts = visible_photo_facts(db, user, elder_id, photo.id)
+    return {"status": "confirmed" if facts else "insufficient", "source": "confirmed_memory",
+            "photo_version": photo.updated_at.isoformat(), "facts": facts,
+            "answer": "\n".join(fact["content"] for fact in facts) or "这张照片还没有关联的已确认回忆。"}
+
+
+def visible_photo_facts(db, user, elder_id, photo_id):
     rows = db.execute(
         select(MemoryFact.id, MemoryFact.revision, MemoryFact.category, MemoryFact.title, MemoryFact.content)
         .join(PhotoMemoryLink, PhotoMemoryLink.fact_id == MemoryFact.id)
-        .where(PhotoMemoryLink.photo_id == photo.id, MemoryFact.elder_id == elder_id,
+        .where(PhotoMemoryLink.photo_id == photo_id, MemoryFact.elder_id == elder_id,
                MemoryFact.status == "confirmed", MemoryFact.confirmed_at.is_not(None), fact_scope(user),
                MemoryFact.category.in_(("家庭故事", "家庭成员", "家庭信息")))
         .order_by(MemoryFact.category, MemoryFact.id)
         .with_for_update()
     )
-    facts = [dict(row._mapping) for row in rows if not SENSITIVE.search(row.title + row.content)]
-    return {"status": "confirmed" if facts else "insufficient", "source": "confirmed_memory",
-            "photo_version": photo.updated_at.isoformat(), "facts": facts,
-            "answer": "\n".join(fact["content"] for fact in facts) or "这张照片还没有关联的已确认回忆。"}
+    return [dict(row._mapping) for row in rows if not SENSITIVE.search(row.title + row.content)]
 
 
 @router.put("/voice-consents/{consent_id}/voice-id", status_code=204)

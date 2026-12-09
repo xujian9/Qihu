@@ -67,18 +67,19 @@ export const experience = {
       elderPath(account) + '/companion-image', form, { signal },
     )).data
   },
-  async imageQuestion(account: Account, image: File, question: string, signal: AbortSignal) {
+  async imageQuestion(account: Account, image: File, question: string, signal: AbortSignal, conversationId?: string) {
     const form = new FormData()
     form.append('file', image)
     form.append('question', question)
+    if (conversationId) form.append('conversation_id', conversationId)
     return (await transport.post<{ status: string; answer: string }>(
       elderPath(account) + '/companion-image/question', form, { signal, timeout: 26_000 },
     )).data
   },
-  async observePhoto(account: Account, id: string, text: string, signal: AbortSignal) {
+  async observePhoto(account: Account, id: string, text: string, signal: AbortSignal, conversationId?: string) {
     return (await transport.post<{ status: string; answer: string; photo_version?: string }>(
       elderPath(account) + '/companion-media/photos/' + encodeURIComponent(id) + '/observe',
-      { text }, { signal, timeout: 26_000 },
+      { text }, { signal, timeout: 26_000, params: { conversation_id: conversationId } },
     )).data
   },
   async photoVersion(account: Account, id: string, signal: AbortSignal) {

@@ -29,6 +29,7 @@ export interface TurnEvidence {
 }
 
 export interface TextTurn {
+  context?: { modality: string; delivery: string; asr?: SpeechOrigin; plan?: { status: string } }
   status: string
   mode: 'system' | 'personal' | 'personal_llm' | 'professional' | 'professional_llm' | 'mixed' | 'mixed_llm' | 'llm'
   model?: string
@@ -61,6 +62,13 @@ export interface TextTurn {
   evidence: TurnEvidence[]
 }
 
+export interface SpeechOrigin {
+  original: string
+  language: 'zh-CN' | 'zh-HK' | 'en-US'
+  confirmed: boolean
+  source: 'browser' | 'server' | 'unspecified'
+}
+
 export const localTest = import.meta.env.VITE_LOCAL_TEST === '1'
 
 type MemoryFields = Pick<PersonalRecord, 'title' | 'category' | 'content'>
@@ -74,10 +82,10 @@ export const personal = {
   async open(account: Account, signal?: AbortSignal) {
     return (await transport.post<{ id: string }>(elderPath(account) + '/conversations', undefined, { signal })).data.id
   },
-  async turn(account: Account, session: string, text: string, proposeMemory = false, allowModel = false, previousQuestion = '', topic: 'professional' | 'companion' = 'companion', signal?: AbortSignal, videoSessionId?: string, dialectOriginal?: string) {
+  async turn(account: Account, session: string, text: string, proposeMemory = false, allowModel = false, previousQuestion = '', topic: 'professional' | 'companion' = 'companion', signal?: AbortSignal, videoSessionId?: string, dialectOriginal?: string, speech?: SpeechOrigin) {
     return (await transport.post<TextTurn>(elderPath(account) + '/conversations/' + session + '/turns', {
       text, propose_memory: proposeMemory, allow_model: allowModel, previous_question: previousQuestion, topic,
-      video_session_id: videoSessionId, dialect_original: dialectOriginal,
+      video_session_id: videoSessionId, dialect_original: dialectOriginal, speech,
     }, { timeout: 30000, signal })).data
   },
   async list(account: Account, kind: 'memory-facts' | 'memory-candidates', page = 1) {
