@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 from app.rag.corpora import CAREGIVER_SUPPORT, CAREGIVING, COMMUNICATION, MEDICAL, NUTRITION_SLEEP, SAFETY
+from app.services.grounded_reply import sentences
 
 
 @dataclass(frozen=True)
@@ -13,16 +14,40 @@ class Relation:
     query: re.Pattern
     requirements: tuple[re.Pattern, ...]
     search: str
+    sentence_only: bool = False
 
     def supports(self, text):
+        if self.sentence_only:
+            return any(all(marker.search(line) for marker in self.requirements) for line in sentences(text))
         return all(marker.search(text) for marker in self.requirements)
 
 
-def relation(key, corpus, query, search, *requirements):
-    return Relation(key, corpus, re.compile(query, re.I), tuple(re.compile(p, re.I) for p in requirements), search)
+def relation(key, corpus, query, search, *requirements, sentence_only=False):
+    return Relation(key, corpus, re.compile(query, re.I), tuple(re.compile(p, re.I) for p in requirements), search,
+                    sentence_only)
 
 
 RELATIONS = (
+    relation(
+        "early_alzheimer_symptoms",
+        MEDICAL,
+        r"(?:阿尔茨海默|阿茲海默).{0,15}(?:早期|初期|最先).{0,12}(?:症状|表现|徵狀|征兆)|"
+        r"(?:早期|初期).{0,12}(?:阿尔茨海默|阿茲海默).{0,15}(?:症状|表现)",
+        "Alzheimer's early symptoms first signs memory loss forgetting recent events",
+        r"阿尔茨海默|阿茲海默|Alzheimer",
+        r"早期|初期|最先|\bearl(?:y|iest)\b|\bfirst\b",
+        r"记忆|記憶|忘记|忘記|语言|語言|迷路|memory loss|memory problems|forget(?:s|ting)?|word.finding|get(?:ting)? lost",
+        sentence_only=True,
+    ),
+    relation(
+        "toilet_door_sign",
+        CAREGIVING,
+        r"(?:找不到|找不着).{0,8}(?:厕所|廁所|洗手间).{0,22}(?:标记|标识|标志|标示|標記|標誌|標示|贴图|貼圖)|"
+        r"(?:厕所|廁所|洗手间).{0,15}(?:门|門).{0,12}(?:标记|标识|标志|標記|標誌|標示|贴图|貼圖)",
+        "put a sign on the toilet door pictures and words incontinence dementia",
+        r"(?:sign|label).{0,26}(?:toilet|bathroom) door|(?:厕所|廁所|洗手间)(?:的)?[门門].{0,18}(?:标记|标识|标志|標記|標誌|標示|贴图|貼圖)",
+        sentence_only=True,
+    ),
     relation(
         "nonclinical_predictor",
         MEDICAL,

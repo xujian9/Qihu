@@ -10,6 +10,12 @@ PLAN_COMMAND = re.compile(r"(?:建|确认|开启|启动|启用|生效|取消|执
 FICTION = re.compile(r"(?:编|讲|写).{0,10}(?:虚构|小故事|童话|故事)")
 FICTION_FRAME = re.compile(r"^(?:从前|故事里|有一只|有一个)")
 SELF_HISTORY = re.compile(r"(?:从前|以前|小时候|昨天|那年|上次)[，, ]*(?:的)?我|我(?:常|曾|小时候|那年|过去).{0,12}(?:去|住|借|见|走|参加)")
+STORY_CONTEXT = "虚构故事上文："
+STORY_PERSONAL = re.compile(r"我|您|你|现实|真实|医院|急救|药物|疾病|爸爸|妈妈|儿子|女儿|家人|亲属")
+STORY_ACTION = re.compile(r"^(?:(?:请|能|可以|给我|帮我)\s*)*(?:编|讲|写).{0,9}(?:虚构|小故事|童话|故事)")
+STORY_CHARACTER_QUERY = re.compile(r"刚才的?故事里.{0,8}(?:叫|是谁)")
+STORY_NAME = re.compile(r"(?:名叫|名字叫|叫作|叫)([\u3400-\u9fff]{1,6})(?=的|[，“”。、\s]|$)")
+STORY_SENTENCE = re.compile(r"[^。！？!?\n]+[。！？!?]?")
 # Situational observations have no source on the text-only path beyond the current user turn.
 SCENE_TERMS = re.compile(
     r"阳光|月光|夕阳|朝霞|彩虹|星光|灯光|微风|暖风|凉风|寒风|雨声|雪花|雷声|鸟鸣|鸟叫|花香|"
@@ -26,6 +32,24 @@ PERSONAL_CLAIM = re.compile(
 
 def compact(text: str) -> str:
     return "".join(char for char in normalize("NFKC", text).casefold() if char.isalnum())
+
+
+def reusable_fiction(answer: str) -> bool:
+    return bool(answer and len(answer) <= 110 and not STORY_PERSONAL.search(answer))
+
+
+def repeated_story_passage(answer: str, prior: list[str]) -> bool:
+    answer_key = compact(answer)
+    return any(SequenceMatcher(None, compact(part), answer_key).ratio() >= .86
+               or (len(answer_key) >= 16 and answer_key in compact(part)) for part in prior)
+
+
+def new_story_passage(answer: str, prior: list[str]) -> str:
+    previous_sentences = [line for part in prior for line in STORY_SENTENCE.findall(part)]
+    repeated = [compact(line) for line in previous_sentences if len(compact(line)) >= 10]
+    return "".join(line for line in STORY_SENTENCE.findall(answer)
+                   if not any(old in compact(line) or compact(line) in old and len(compact(line)) >= 12
+                              for old in repeated))
 
 
 def boundary_reply(question: str) -> str:

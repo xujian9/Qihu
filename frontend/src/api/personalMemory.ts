@@ -38,7 +38,16 @@ export interface TextTurn {
   citation_status?: 'verified'
   citation_ids?: string[]
   cited_claims?: { text: string; evidence_id: string }[]
-  professional_explanations?: { text: string; original_text: string; evidence_id: string; review_version: string }[]
+  professional_explanations?: {
+    text: string | null
+    original_text: string
+    evidence_id: string
+    review_version: string | null
+    review_status: 'reviewed' | 'pending_review'
+    source_url?: string | null
+    locator?: string | null
+    subquestion_ids?: string[]
+  }[]
   subquestions?: { id: string; intent: string; agent: string; status: string; retrieval: string; evidence_ids: string[] }[]
   model_usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
   agent_trace?: { version: string; steps: { agent: 'safety' | 'memory' | 'care' | 'companion'; tool: string; status: string; elapsed_ms: number; evidence_count: number }[] }

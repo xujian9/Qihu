@@ -1,5 +1,8 @@
-"""Reviewed Chinese explanations keyed by public fragment and exact source sentence."""
+"""Public Chinese explanations keyed by fragment and exact source sentence."""
 
+import re
+
+from app.services.care_explanation_drafts import DRAFT_VERSION, DRAFTS
 from app.services.grounded_reply import sentences
 
 EXPLANATION_VERSION = "p106-zh-v1"
@@ -15,6 +18,21 @@ REVIEWED = {
         "Make the eating area quiet.": "尽量让吃饭的地方安静一些。",
     },
 }
+PENDING_NOTICE = "已找到相关资料，中文说明待审核。您可以在「查看依据」中打开原文。"
+LATIN_WORDS = re.compile(r"[A-Za-z]{2,}")
+HAN = re.compile(r"[\u3400-\u9fff]")
+
+
+def mostly_english(text):
+    words = len(LATIN_WORDS.findall(text))
+    return words >= 3 and len(HAN.findall(text)) < words * 2
+
+
+def explanation_record(source, line, text, version, status):
+    return {
+        "evidence_id": source["id"], "original_text": line, "text": text, "review_version": version,
+        "review_status": status, "source_url": source.get("source_url"), "locator": source.get("locator"),
+    }
 
 
 def professional_passage(source, quote=None):
@@ -23,14 +41,21 @@ def professional_passage(source, quote=None):
     excerpts = source.get("supported_excerpts", original)
     if quote is not None:
         excerpts = [quote] if quote in excerpts else []
-    reviewed = REVIEWED.get(source["id"], {})
-    records = [
-        {"evidence_id": source["id"], "original_text": line, "text": reviewed[line], "review_version": EXPLANATION_VERSION}
-        for line in dict.fromkeys(excerpts) if line in original and line in reviewed
-    ]
-    chinese = [line for line in excerpts if line in original and any("\u3400" <= char <= "\u9fff" for char in line)]
-    if records:
-        return "\n".join(record["text"] for record in records), records
+    excerpts = [line for line in dict.fromkeys(excerpts) if line in original]
+    approved = REVIEWED.get(source["id"], {})
+    drafts = DRAFTS.get(source["id"], {})
+    records = [explanation_record(source, line, approved[line], EXPLANATION_VERSION, "reviewed")
+               for line in excerpts if line in approved]
+    pending = [line for line in excerpts if line in drafts and line not in approved]
+    if not records and not pending and source.get("source_url"):
+        # An unseen English fragment carries an explicit pending record without any draft text.
+        pending = [line for line in excerpts if mostly_english(line)][:1]
+    chinese = [line for line in excerpts if HAN.search(line) and not mostly_english(line)]
+    passages = [record["text"] for record in records]
+    records.extend(explanation_record(source, line, None, DRAFT_VERSION if line in drafts else None, "pending_review")
+                   for line in pending)
     if chinese:
-        return f"您可以参考这条照护资料：{' '.join(chinese)}", []
-    return "找到了相关原文。这段资料暂时没有核对过的中文说明，请在「查看依据」中查看原文。", []
+        passages.append(f"您可以参考这条照护资料：{' '.join(chinese)}")
+    if pending or not passages:
+        passages.append(PENDING_NOTICE)
+    return "\n".join(passages), records

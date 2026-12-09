@@ -4,6 +4,7 @@ from base64 import urlsafe_b64encode
 from contextlib import contextmanager
 from hashlib import sha256
 from hmac import digest
+from json import dumps, loads
 from secrets import token_hex
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -61,6 +62,28 @@ class TurnContext:
                 self.redis.delete(self.key)
         except RedisError:
             # Routing continuity is optional. Session and permission checks still fail closed.
+            pass
+
+    def story(self):
+        try:
+            value = self.redis.get(f"{self.key}:fiction")
+            if value:
+                entry = loads(self.box.decrypt(value.encode(), ttl=CONTEXT_SECONDS))
+                return entry["passages"], entry["character"]
+        except (RedisError, InvalidToken, ValueError, KeyError, TypeError):
+            pass
+        return [], ""
+
+    def save_story(self, passages, character=""):
+        key = f"{self.key}:fiction"
+        try:
+            if passages:
+                entry = {"passages": passages[-2:], "character": character}
+                self.redis.set(key, self.box.encrypt(dumps(entry, ensure_ascii=False).encode()).decode(),
+                               ex=CONTEXT_SECONDS)
+            else:
+                self.redis.delete(key)
+        except RedisError:
             pass
 
     def mood_key(self, generation):

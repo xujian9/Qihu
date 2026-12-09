@@ -402,6 +402,13 @@ def query_care(query, corpus, category, region, retriever, *, limit=5, explicit=
                     valid.append(hit)
                 if len(valid) != len(citations):
                     citations = []
+                targeted = {rule.key for rule in query_relations(intent["query"], intent["corpus"]) if rule.sentence_only}
+                background = [
+                    {key: hit[key] for key in ("id", "title", "source_url", "file", "locator", "page")}
+                    for hit in ranked[:1]
+                    if hit["id"] not in conflicts and checks and not citations
+                    and any(check["relation"] in targeted and check["corpus"] == hit["corpus"] for check in checks)
+                ]
                 for hit in citations:
                     used.setdefault(_dedup_key(hit), set()).update(rules_by_evidence.get(hit["id"], ()))
                 view = {
@@ -426,6 +433,7 @@ def query_care(query, corpus, category, region, retriever, *, limit=5, explicit=
                         ),
                         "checks": checks,
                         "excluded": exclusions,
+                        **({"background_sources": background} if background else {}),
                         "sources": [
                             {key: hit[key] for key in ("id", "source_url", "file", "locator", "page", "license_url")}
                             for hit in citations

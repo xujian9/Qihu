@@ -19,7 +19,7 @@ from app.rag.citation_rules import query_relations
 from app.rag.query_work import QueryWork, TurnCancelled, active_work
 from app.rag.unified import planned_parts, preflight
 from app.services.companion_fallback import COLLOQUIAL_BREATHING, HEALTH_CONTEXT, wellbeing_check, wellbeing_followup
-from app.services.companion_quality import PLAN_COMMAND, boundary_reply
+from app.services.companion_quality import PLAN_COMMAND, STORY_CHARACTER_QUERY, boundary_reply
 from app.services.companion_routing import (
     COMPANION_CONTINUATION,
     FOCUSED_FOLLOWUP,
@@ -214,6 +214,9 @@ def classify(state: State, runtime: Runtime[Tools]):
     routed = "；".join(part for part in tasks if part not in plans and part not in social) if combined else question
     routed = resolve_memory_reference(routed, state.get("verified_previous", "") if question == state["question"] else "")
     care, memory, followup = rule_based_intent_router(routed, state["topic"], previous)
+    if STORY_CHARACTER_QUERY.search(question) and COMPANION_CONTINUATION.fullmatch(question):
+        # Fictional characters are resolved solely from the transient story, never personal facts.
+        care, memory, followup = "", "", False
     if care:
         care = care_tasks(previous if followup else routed, care) if not FOCUSED_FOLLOWUP.fullmatch(question) else care
     unclear_reference = PRONOUN_NAME.fullmatch(routed)
@@ -368,11 +371,9 @@ def care_agent(state: State, runtime: Runtime[Tools]):
             item["evidence_ids"] = []
             item["evidence_status"] = "missing_evidence"
         item["support_level"] = ("direct" if checks and item["evidence_ids"] else
-                                 "topic_match" if item["evidence_ids"] or item.get("candidate_evidence_ids") else "insufficient")
+                                 "background" if item["evidence_ids"] or item.get("candidate_evidence_ids")
+                                 or item.get("selection", {}).get("background_sources") else "insufficient")
         item["retrieval"] = "complete"
-    if intents:
-        approved = {key for item in intents for key in item["evidence_ids"]}
-        evidence = [hit for hit in evidence if hit["id"] in approved]
     for hit in evidence:
         constraints = [tuple(rule for rule in query_relations(item.get("query", ""), item["corpus"])
                              if any(check["relation"] == rule.key and check["supported_by"] == hit["id"]
@@ -382,6 +383,15 @@ def care_agent(state: State, runtime: Runtime[Tools]):
             # A cited extract must carry the relation itself, not a different line of that fragment.
             hit["supported_excerpts"] = [line for line in sentences(hit["text"])
                                          if all(rule.supports(line) for rule in bound)]
+            if not hit["supported_excerpts"] and any(rule.sentence_only for rule in bound):
+                for item in intents:
+                    if hit["id"] in item["evidence_ids"]:
+                        item["evidence_ids"] = [key for key in item["evidence_ids"] if key != hit["id"]]
+                        item["support_level"] = "insufficient"
+                        item["evidence_status"] = "missing_evidence"
+    if intents:
+        approved = {key for item in intents for key in item["evidence_ids"]}
+        evidence = [hit for hit in evidence if hit["id"] in approved]
     missing = ["部分来源的建议可能不一致，需要人工核对。"] if result.get("source_reviews") else []
     if result["status"] in {"insufficient", "partial"} or any(item["evidence_status"] != "supported" for item in intents):
         uncovered = [item["query"] for item in intents if item["evidence_status"] != "supported" and "query" in item]

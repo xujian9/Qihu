@@ -14,7 +14,7 @@ from redis.exceptions import RedisError, WatchError
 
 from app.core.config import Settings
 from app.rag.query_work import TurnCancelled
-from app.services.companion_quality import FICTION
+from app.services.companion_quality import FICTION, STORY_CONTEXT
 from app.services.grounded_reply import sentences
 
 log = logging.getLogger("uvicorn.error")
@@ -120,7 +120,12 @@ class OpenAICompatibleText:
             )
             if FICTION.search(text):
                 instruction += "用户要听故事时，直接写第三人称虚构小故事，以“从前”开头，控制在45到70字。"
-            if previous_question:
+            if previous_question.startswith(STORY_CONTEXT):
+                instruction = (
+                    "接着上文写一到两句第三人称虚构故事。保留原角色，从最后一件事往下写，直接写接下来发生的事。"
+                    "不要复述旧情节，不要把用户当成故事人物，不写真实亲属和医疗内容。只输出新情节。"
+                )
+            elif previous_question:
                 instruction += "上文只提供聊天主题，不包含已知个人事实或故事情节。沿着主题接话，不声称记得过去细节。"
         local_choices = []
         if grounded:

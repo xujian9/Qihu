@@ -21,7 +21,19 @@ from app.services.care_explanation import professional_passage
 from app.services.companion_context import TurnContext
 from app.services.companion_fallback import HEALTH_FOLLOWUP, companionship_reply
 from app.services.companion_preferences import Cue, settings_for, style_reply
-from app.services.companion_quality import boundary_reply, compact, unsupported_companionship, unsupported_details
+from app.services.companion_quality import (
+    STORY_ACTION,
+    STORY_CHARACTER_QUERY,
+    STORY_CONTEXT,
+    STORY_NAME,
+    boundary_reply,
+    compact,
+    new_story_passage,
+    repeated_story_passage,
+    reusable_fiction,
+    unsupported_companionship,
+    unsupported_details,
+)
 from app.services.companion_routing import COMPANION_CONTINUATION, PRONOUN_NAME, corrected_question, is_followup, route
 from app.services.companion_text import ModelOutput, TextModelUnavailable
 from app.services.grounded_reply import INJECTION, checked_claims, elder_memory_reply
@@ -270,6 +282,18 @@ def run_turn(elder_id, conversation_id, body, request, db, user, disconnected, c
             result["subquestions"] = tasks
         tools.check()
         context.save(anchor)
+        story_turn = anchor == "话题：虚构故事" and (
+            STORY_ACTION.search(corrected_question(body.text)) or COMPANION_CONTINUATION.fullmatch(body.text)
+        )
+        if (story_turn and getattr(request.app.state.companion_model, "local", False)
+                and result.get("generated") and result["mode"] == "llm" and reusable_fiction(result["answer"])):
+            if not STORY_CHARACTER_QUERY.search(body.text):
+                past, character = context.story() if COMPANION_CONTINUATION.fullmatch(body.text) else ([], "")
+                if not past and (named := STORY_NAME.search(body.text)) and named[1] in result["answer"]:
+                    character = named[1]
+                context.save_story([*past, result["answer"]], character)
+        elif not story_turn or STORY_ACTION.search(corrected_question(body.text)):
+            context.save_story([])
         if result.get("generated") and result["mode"] == "llm" and getattr(request.app.state.companion_model, "local", False):
             context.reply_digest(compact(result["answer"]))
     timing["delivery_check"] = (perf_counter() - authorization_started) * 1000
@@ -291,6 +315,11 @@ def run_turn(elder_id, conversation_id, body, request, db, user, disconnected, c
         for task in tasks:
             if not set(task["evidence_ids"]) <= visible:
                 task.update(status="insufficient_evidence", evidence_ids=[])
+    for explanation in result.get("professional_explanations", []):
+        explanation["subquestion_ids"] = [
+            task["id"] for task in result.get("subquestions", [])
+            if task["intent"] == "professional" and explanation["evidence_id"] in task["evidence_ids"]
+        ]
     return result
 
 
@@ -328,6 +357,14 @@ def answer_turn(state: State, elder_id: str, conversation_id: str, body: TextTur
     evidence = personal + professional
     mode = "mixed" if memory_query and care_query else "personal" if memory_query else "professional"
     grounded = bool(memory_query or care_query)
+    story_parts, character = (context.story() if not grounded and role == "elder" and previous == "话题：虚构故事"
+                              and COMPANION_CONTINUATION.fullmatch(question) else ([], ""))
+    if not grounded and STORY_CHARACTER_QUERY.search(question) and COMPANION_CONTINUATION.fullmatch(question):
+        names = {character} if character else set(STORY_NAME.findall("。".join(story_parts)))
+        detail = f"刚才的虚构故事里，那个角色叫{next(iter(names))}。" if len(names) == 1 else (
+            "刚才的故事里，我没有找到能确认的人物名字。您指的是哪一位？"
+        )
+        return result | {"status": "bounded_reply", "answer": detail, "model_status": "not_executed"}
     permits = getattr(provider, "permits", None)
     allowed = body.allow_model and provider.configured and (permits is None or permits(actor_id, elder_id))
     structured = request.app.state.settings.llm_grounded_enabled
@@ -359,7 +396,7 @@ def answer_turn(state: State, elder_id: str, conversation_id: str, body: TextTur
     previous_model_question = ""
     if (getattr(provider, "local", False) and not grounded and COMPANION_CONTINUATION.fullmatch(question)
             and previous in {"话题：虚构故事", "话题：音乐", "话题：花草"}):
-        previous_model_question = previous
+        previous_model_question = STORY_CONTEXT + "\n".join(story_parts) if story_parts else previous
     elif permits is None and followup and not grounded and not any(route(previous, body.topic)[:2]):
         previous_model_question = previous
     if (INJECTION.search(model_question) or INJECTION.search(previous_model_question)
@@ -469,7 +506,13 @@ def answer_turn(state: State, elder_id: str, conversation_id: str, body: TextTur
         return result | {"status": "model_error", "model_error": "invalid_output", "answer": "这次没有可显示的回复，请换一种问法。"}
     if getattr(provider, "local", False):
         verify_started = perf_counter()
-        rejection = ("unsupported_detail" if unsupported_details(model_question, answer) else
+        unsafe_story = bool(story_parts and not reusable_fiction(answer))
+        repeated_story = bool(story_parts and repeated_story_passage(answer, story_parts))
+        if story_parts and not unsafe_story and not repeated_story:
+            answer = new_story_passage(answer, story_parts)
+        rejection = ("unsupported_fiction" if unsafe_story else
+                     "repeated_reply" if story_parts and (repeated_story or not answer) else
+                     "unsupported_detail" if not story_parts and unsupported_details(model_question, answer) else
                      "unsupported_companionship" if unsupported_companionship(model_question, answer) else
                      "repeated_reply" if context.repeated_reply(compact(answer)) else "")
         request.state.model_timing = getattr(request.state, "model_timing", {}) | {
@@ -480,7 +523,7 @@ def answer_turn(state: State, elder_id: str, conversation_id: str, body: TextTur
                 "话题：虚构故事": "我们可以接着聊刚才的故事。您想听故事怎么往下讲？",
                 "话题：音乐": "我们就接着聊音乐。您想聊哪一首曲子？",
                 "话题：花草": "我们可以接着聊花草。您想聊哪一种？",
-            }.get(previous_model_question, "我在这里陪您。您可以慢慢说，也可以安静坐一会儿。")
+            }.get(previous if story_parts else previous_model_question, "我在这里陪您。您可以慢慢说，也可以安静坐一会儿。")
             return result | {"status": "model_error", "model_error": rejection,
                              "answer": fallback}
     return result | {"mode": "llm", "answer": answer, "generated": True}
