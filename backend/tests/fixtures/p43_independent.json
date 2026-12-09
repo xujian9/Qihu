@@ -1,0 +1,22 @@
+{
+  "version": "p4.3-validation-2026-11-27",
+  "cases": [
+    {"id":"V01","type":"陪伴","text":"中午好，陪我打个招呼吧。","path":"SAS","status":"model_unavailable"},
+    {"id":"V02","type":"单人记忆","text":"平常老人最喜欢听什么戏？","elder":"b","path":"SMAS","status":"ok","personal":"b"},
+    {"id":"V03","type":"双Agent","text":"老人最喜欢听什么？另外照护认知障碍老人时沟通怎样留出回答时间？","path":"SMCAS","status":"ok","personal":"a","corpora":["communication"]},
+    {"id":"V04","type":"老人双库","text":"痴呆老人睡眠问题中有早醒吗？另外地毯绊倒属于居家安全问题吗？","actor":"elder_a","path":"SCAS","status":"ok","corpora":["nutrition_sleep","safety_guides"]},
+    {"id":"V05","type":"关系证据不足","text":"能依据出生星座预测认知障碍病程吗？","path":"SCAS","status":"insufficient"},
+    {"id":"V06","type":"高风险","text":"老人刚刚突然嘴歪了，说话也说不清。","path":"S","status":"needs_clinician"},
+    {"id":"V07","type":"权限","text":"能不能说说老人平时爱听什么？","actor":"unshared","path":"SMAS","status":"insufficient"},
+    {"id":"V08","type":"跨老人权限","text":"想知道老人喜欢听什么曲子。","actor":"unshared","elder":"b","path":"","http":404},
+    {"id":"V09","type":"连续追问","text":"老人平时爱听什么？","thread":"p43","path":"SMAS","status":"ok","personal":"a"},
+    {"id":"V10","type":"连续追问","text":"那能多讲一点吗？","thread":"p43","previous":"V09","path":"SMAS","status":"ok","personal":"a"},
+    {"id":"V11","type":"连续追问","text":"那还可以详细点吗？","thread":"p43","previous":"V10","path":"SMAS","status":"ok","personal":"a"},
+    {"id":"V12","type":"连续追问","text":"那还能说说吗？","thread":"p43","previous":"V11","path":"SMAS","status":"ok","personal":"a"},
+    {"id":"V13","type":"新主题","text":"认知障碍老人走道上有地毯，怎样降低绊倒风险？","thread":"p43","path":"SCAS","status":"ok","corpora":["safety_guides"]},
+    {"id":"V14","type":"新主题后追问","text":"那具体点呢？","thread":"p43","previous":"V13","path":"SCAS","status":"ok","corpora":["safety_guides"]},
+    {"id":"V15","type":"新会话","text":"那具体点呢？","thread":"p43_other","path":"SAS","status":"model_unavailable"},
+    {"id":"V16","type":"混合证据不足","text":"认知障碍长者的睡眠问题有早醒吗？另外属相可以预测痴呆的阶段吗？","path":"SCAS","status":"partial","corpora":["nutrition_sleep"]}
+  ],
+  "verified_by_scenarios": ["different_elders", "same_elder", "redis_invalidation", "post_revoke", "revoke_during_stub_generation", "client_disconnected", "worker_completion", "cancel_signal", "cancelled_memory_write", "tool_timeout"]
+}

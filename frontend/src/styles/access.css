@@ -1,0 +1,494 @@
+/* Seamless Monolith Architectural Login (Obsidian 3D Art × Warm Stone Gallery) */
+.access-shell {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 3vw, 36px);
+  background:
+    radial-gradient(ellipse 52% 48% at 22% 18%, rgba(255, 224, 178, 0.2), transparent 62%),
+    radial-gradient(ellipse 60% 50% at 82% 85%, rgba(255, 255, 255, 0.85), transparent 65%),
+    radial-gradient(rgba(20, 20, 22, 0.05) 1px, transparent 1px),
+    var(--canvas);
+  background-size: auto, auto, 28px 28px, auto;
+}
+:root.dark .access-shell {
+  background:
+    radial-gradient(ellipse 52% 48% at 22% 18%, rgba(255, 224, 178, 0.07), transparent 62%),
+    radial-gradient(ellipse 55% 48% at 80% 85%, rgba(52, 211, 153, 0.05), transparent 65%),
+    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    var(--canvas);
+  background-size: auto, auto, 28px 28px, auto;
+}
+
+.access-monolith {
+  position: relative;
+  width: min(1120px, 100%);
+  min-height: min(680px, calc(100dvh - clamp(32px, 6vw, 72px)));
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  border-radius: 30px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid rgba(20, 20, 22, 0.09);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 24px 60px -24px rgba(15, 15, 18, 0.22),
+    0 48px 100px -40px rgba(15, 15, 18, 0.16),
+    var(--glass-highlight);
+  animation: monolith-in 440ms var(--ease-ui) backwards;
+}
+:root.dark .access-monolith {
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 36px 96px -20px rgba(0, 0, 0, 0.72),
+    var(--glass-highlight);
+}
+@keyframes monolith-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ====== Left: Bespoke Obsidian 3D Architectural Art Pane ====== */
+.access-story {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(30px, 3.8vw, 48px);
+  background: #0c0d10;
+  color: #fafafa;
+}
+.access-story::after {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 224, 178, 0.5), transparent);
+  z-index: 2;
+  pointer-events: none;
+}
+.access-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  user-select: none;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 460ms cubic-bezier(.22, 1, .36, 1);
+}
+.access-art-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(10, 11, 14, 0.42) 0%, rgba(10, 11, 14, 0.04) 36%, rgba(10, 11, 14, 0.78) 100%),
+    linear-gradient(90deg, rgba(10, 11, 14, 0.7) 0%, rgba(10, 11, 14, 0.14) 58%, transparent 100%);
+  pointer-events: none;
+}
+
+.access-story-top,
+.access-story-bottom {
+  position: relative;
+  z-index: 2;
+}
+
+.access-story .brand strong { color: #ffffff; }
+.access-story .brand small { color: rgba(255, 255, 255, 0.56); }
+.access-story .brand-icon {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.access-story-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.access-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(14, 15, 19, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  font-size: 12px;
+  font-weight: 560;
+  color: rgba(255, 255, 255, 0.9);
+}
+.access-live-pill i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.24);
+  animation: access-pulse 2.2s ease-in-out infinite;
+}
+@keyframes access-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.24); }
+  50% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0.08); }
+}
+
+.access-story-bottom {
+  display: grid;
+  gap: 14px;
+  max-width: 430px;
+}
+.access-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 660;
+  letter-spacing: .18em;
+  color: rgba(255, 224, 178, 0.88);
+}
+.access-kicker i {
+  width: 24px;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(255, 224, 178, 0.96), rgba(255, 224, 178, 0.15));
+  border-radius: 999px;
+}
+.access-story-bottom h1 {
+  font-size: clamp(36px, 3.9vw, 50px);
+  font-weight: 720;
+  line-height: 1.06;
+  letter-spacing: -.038em;
+  background: linear-gradient(180deg, #ffffff 42%, rgba(255, 255, 255, 0.78) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.access-story-bottom p {
+  font-size: 15px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.74);
+}
+.access-story-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.62);
+}
+.access-story-foot span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: color 220ms, background 220ms, border-color 220ms, box-shadow 220ms;
+}
+.access-story-foot span.is-lit {
+  color: #fff6e5;
+  background: rgba(255, 224, 178, 0.14);
+  border-color: rgba(255, 224, 178, 0.42);
+  box-shadow: 0 0 18px rgba(255, 224, 178, 0.18);
+}
+.access-story-foot i { display: none; }
+
+/* ====== Right: Seamless Pure White Auth Pane ====== */
+.access-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(24px, 3.4vw, 40px) clamp(26px, 4vw, 48px);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.access-main-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.access-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--subtle);
+  transition: color 150ms;
+}
+.access-back:hover { color: var(--ink); }
+.access-env-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.access-theme-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  border-radius: 50%;
+  transition: border-color 160ms, transform 160ms var(--ease-ui);
+}
+.access-theme-btn:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+
+.access-main-body {
+  width: min(100%, 384px);
+  margin-inline: auto;
+  margin-block: auto;
+  padding-block: 24px;
+  display: grid;
+  gap: 24px;
+}
+.access-main-head { display: grid; gap: 7px; }
+.access-main-head h2 {
+  font-size: clamp(25px, 2.5vw, 30px);
+  font-weight: 740;
+  letter-spacing: -.035em;
+  color: var(--ink);
+}
+.access-main-head p { font-size: 14px; line-height: 1.58; }
+
+/* Demo Mode Role Choices — Refined Architectural Cards */
+.access-choices { display: grid; gap: 12px; }
+.access-role {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 18px 18px 18px 20px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  border-radius: 20px;
+  text-align: left;
+  transition: transform 200ms var(--ease-ui), border-color 180ms, background 180ms, box-shadow 200ms var(--ease-ui);
+}
+.access-role::before {
+  content: "";
+  position: absolute;
+  inset: 14px auto 14px 0;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ink);
+  opacity: 0;
+  transform: scaleY(0.5);
+  transition: opacity 200ms, transform 200ms var(--ease-ui);
+}
+.access-role:hover, .access-role.suggested {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+.access-role:hover::before, .access-role.suggested::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+.access-role-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  transition: background 180ms, color 180ms, border-color 180ms, box-shadow 180ms;
+}
+.access-role:hover .access-role-icon, .access-role.suggested .access-role-icon {
+  background: linear-gradient(180deg, #252529 0%, #111113 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+:root.dark .access-role:hover .access-role-icon,
+:root.dark .access-role.suggested .access-role-icon {
+  background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+  color: #09090b;
+}
+.access-role-body { display: grid; gap: 3px; min-width: 0; }
+.access-role strong { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+.access-role small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.access-role-arrow {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  transition: transform 180ms var(--ease-ui), background 180ms, color 180ms, border-color 180ms;
+}
+.access-role:hover .access-role-arrow {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+  transform: translateX(2px);
+}
+
+.access-sep { height: 1px; background: var(--line); margin-block: 4px; }
+
+.access-admin-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 580;
+  transition: background 160ms, color 160ms, border-color 160ms;
+}
+.access-admin-entry small { margin-inline-start: auto; font-size: 11.5px; color: var(--muted); opacity: .8; }
+.access-admin-entry:hover, .access-admin-entry.suggested {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+/* Real Account Form */
+.access-form { display: grid; gap: 18px; }
+.access-role-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+.access-role-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background 160ms, color 160ms, box-shadow 160ms;
+}
+.access-role-tab.is-active { background: var(--surface); color: var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); }
+
+.access-fields { display: grid; gap: 14px; }
+.access-field { display: grid; gap: 6px; font-size: 13px; font-weight: 620; color: var(--ink); }
+.access-field-row { display: flex; align-items: baseline; justify-content: space-between; }
+.access-field-row small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.access-field input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 14.5px;
+  transition: background 150ms, border-color 150ms, box-shadow 150ms;
+}
+.access-field input::placeholder { color: var(--muted); }
+.access-field input:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(20, 20, 22, 0.08);
+}
+:root.dark .access-field input:focus { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14); }
+
+.access-pwd-wrap { position: relative; display: flex; align-items: center; }
+.access-pwd-wrap input { padding-inline-end: 42px; }
+.access-pwd-eye {
+  position: absolute;
+  inset-inline-end: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  transition: background 150ms, color 150ms;
+}
+.access-pwd-eye:hover { background: var(--surface); color: var(--ink); }
+
+.access-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #252529 0%, #111113 100%);
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 640;
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 160ms var(--ease-ui), filter 160ms;
+}
+:root.dark .access-submit {
+  background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+  color: #09090b;
+}
+.access-submit:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+
+.access-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.access-switch-row button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 640;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.access-main-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .access-monolith, .access-live-pill i { animation: none; }
+}
+@media (max-width: 860px) {
+  .access-shell { padding: 14px; }
+  .access-monolith { grid-template-columns: 1fr; min-height: 0; border-radius: 24px; }
+  .access-story { min-height: 280px; gap: 28px; }
+  .access-main { padding: 24px 20px; }
+}

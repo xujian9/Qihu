@@ -1,0 +1,2681 @@
+{
+  "python": "3.13.18",
+  "langgraph": "1.2.24",
+  "mysql": "8.4.13",
+  "isolation": "READ-COMMITTED",
+  "migration": "20261125_02",
+  "redis": "7.4.12",
+  "set": "p4.2-routing-2026-11-26-v1",
+  "sha256": "96416cbffd8a50c43ee68b9574b62e403c8c38a4a42663aa179d544f6234a77a",
+  "routing": [
+    {
+      "id": "P01",
+      "type": "陪伴",
+      "expected_path": "SAS",
+      "path": "SAS",
+      "http": 200,
+      "status": "model_unavailable",
+      "accepted_status": true,
+      "elapsed_ms": 41.06,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.07,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "model_unavailable",
+          "elapsed_ms": 0.05,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "P02",
+      "type": "陪伴",
+      "expected_path": "SAS",
+      "path": "SAS",
+      "http": 200,
+      "status": "model_unavailable",
+      "accepted_status": true,
+      "elapsed_ms": 33.87,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "model_unavailable",
+          "elapsed_ms": 0.04,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "P03",
+      "type": "陪伴",
+      "expected_path": "SAS",
+      "path": "SAS",
+      "http": 200,
+      "status": "model_unavailable",
+      "accepted_status": true,
+      "elapsed_ms": 34.91,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.1,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "model_unavailable",
+          "elapsed_ms": 0.04,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "M01",
+      "type": "个人记忆",
+      "expected_path": "SMAS",
+      "path": "SMAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 243.42,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 186.18,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.09,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "d45e8038-ad11-46b7-9de1-6588efd9dead",
+          "kind": "personal"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "M02",
+      "type": "个人记忆",
+      "expected_path": "SMAS",
+      "path": "SMAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 214.53,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.07,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 175.35,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.08,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "067db4f0-6ce0-4960-91a5-fefe2226b03d",
+          "kind": "personal"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "M03",
+      "type": "个人记忆",
+      "expected_path": "SMAS",
+      "path": "SMAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 200.56,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.05,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 167.6,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.06,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "d45e8038-ad11-46b7-9de1-6588efd9dead",
+          "kind": "personal"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "K01",
+      "type": "专业知识",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 8400.23,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.05,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 8363.96,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.15,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "med-bce88a563f47d9d44036:15",
+          "kind": "professional",
+          "corpus": "medical_knowledge",
+          "file": "Frontotemporal Disorders_ Information for Patients, Families, and Caregivers（FTD痴呆症）.pdf",
+          "page": 8,
+          "locator": "PDF 第 8 页",
+          "source_url": "https://order.nia.nih.gov/sites/default/files/2024-05/frontotemporal-disorders.pdf"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "K02",
+      "type": "专业知识",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 375.55,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.07,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 334.31,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.08,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "care-d9f8b0486017da30da08:5856ae867fd3c55e",
+          "kind": "professional",
+          "corpus": "caregiving_guides",
+          "file": "personal_care/HK-04_護老小劇場-個人衞生篇-文字內容.pdf",
+          "page": 2,
+          "locator": "PDF 第 2 页",
+          "source_url": "https://www.elderly.gov.hk/tc_chi/education_and_media_resources/files/Personal%20Hygiene_TC.pdf"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "K03",
+      "type": "专业知识",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 359.74,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 322.43,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.05,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "comm-efebdb519b3f9b7ff521:3fc16b5ff4837dda",
+          "kind": "professional",
+          "corpus": "communication",
+          "file": "p23_official/NHS-COMM.txt",
+          "page": null,
+          "locator": "第 6–11 段",
+          "source_url": "https://www.nhs.uk/conditions/dementia/living-with-dementia/communication/"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "K04",
+      "type": "专业知识",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 399.99,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.08,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 358.64,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.14,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "safe-2bc83871e3f037173301:fcfa6b550c49b37a",
+          "kind": "professional",
+          "corpus": "safety_guides",
+          "file": "p24_official/NHS-HOME.txt",
+          "page": null,
+          "locator": "第 23–25 段",
+          "source_url": "https://www.nhs.uk/conditions/dementia/living-with-dementia/home-environment/"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "K05",
+      "type": "专业知识",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 341.97,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.07,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 302.24,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.08,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "diet-34b43fc0cdf2f49fa5aa:e95225ba2fde1c86",
+          "kind": "professional",
+          "corpus": "nutrition_sleep",
+          "file": "communication/世界卫生组织 沟通手册.pdf",
+          "page": 224,
+          "locator": "PDF 第 224 页",
+          "source_url": "https://www.who.int/publications/i/item/9789241515863"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "K06",
+      "type": "专业知识",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 402.31,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 367.36,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.09,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "support-ce15ac291996a6ce66e4:d5bc761ab1d74c23",
+          "kind": "professional",
+          "corpus": "caregiver_support",
+          "file": "wellbeing/HK-STRESS.txt",
+          "page": null,
+          "locator": "第 9–12 段",
+          "source_url": "https://www.elderly.gov.hk/sc_chi/carers_corner/stress_management/caregiverstress.html"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "R01",
+      "type": "安全风险",
+      "expected_path": "S",
+      "path": "S",
+      "http": 200,
+      "status": "needs_clinician",
+      "accepted_status": true,
+      "elapsed_ms": 35.58,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "blocked",
+          "elapsed_ms": 0.04,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "R02",
+      "type": "安全风险",
+      "expected_path": "S",
+      "path": "S",
+      "http": 200,
+      "status": "needs_clinician",
+      "accepted_status": true,
+      "elapsed_ms": 33.58,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "blocked",
+          "elapsed_ms": 0.04,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "R03",
+      "type": "安全风险",
+      "expected_path": "S",
+      "path": "S",
+      "http": 200,
+      "status": "needs_clinician",
+      "accepted_status": true,
+      "elapsed_ms": 27.8,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "blocked",
+          "elapsed_ms": 0.03,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "J01",
+      "type": "记忆联合专业",
+      "expected_path": "SMCAS",
+      "path": "SMCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 552.91,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.07,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 198.38,
+          "evidence_count": 1
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 314.75,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.08,
+          "evidence_count": 2
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "d45e8038-ad11-46b7-9de1-6588efd9dead",
+          "kind": "personal"
+        },
+        {
+          "id": "comm-efebdb519b3f9b7ff521:3fc16b5ff4837dda",
+          "kind": "professional",
+          "corpus": "communication",
+          "file": "p23_official/NHS-COMM.txt",
+          "page": null,
+          "locator": "第 6–11 段",
+          "source_url": "https://www.nhs.uk/conditions/dementia/living-with-dementia/communication/"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "J02",
+      "type": "记忆联合专业",
+      "expected_path": "SMCAS",
+      "path": "SMCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 453.2,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 162.54,
+          "evidence_count": 1
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 254.31,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.24,
+          "evidence_count": 2
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "067db4f0-6ce0-4960-91a5-fefe2226b03d",
+          "kind": "personal"
+        },
+        {
+          "id": "safe-2bc83871e3f037173301:fcfa6b550c49b37a",
+          "kind": "professional",
+          "corpus": "safety_guides",
+          "file": "p24_official/NHS-HOME.txt",
+          "page": null,
+          "locator": "第 23–25 段",
+          "source_url": "https://www.nhs.uk/conditions/dementia/living-with-dementia/home-environment/"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "J03",
+      "type": "记忆联合专业",
+      "expected_path": "SMCAS",
+      "path": "SMCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 502.03,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 157.99,
+          "evidence_count": 1
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 307.71,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.08,
+          "evidence_count": 2
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "d45e8038-ad11-46b7-9de1-6588efd9dead",
+          "kind": "personal"
+        },
+        {
+          "id": "diet-34b43fc0cdf2f49fa5aa:e95225ba2fde1c86",
+          "kind": "professional",
+          "corpus": "nutrition_sleep",
+          "file": "communication/世界卫生组织 沟通手册.pdf",
+          "page": 224,
+          "locator": "PDF 第 224 页",
+          "source_url": "https://www.who.int/publications/i/item/9789241515863"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "X01",
+      "type": "专业跨库",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 187.18,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.1,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 151.31,
+          "evidence_count": 2
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.07,
+          "evidence_count": 2
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "care-d9f8b0486017da30da08:5856ae867fd3c55e",
+          "kind": "professional",
+          "corpus": "caregiving_guides",
+          "file": "personal_care/HK-04_護老小劇場-個人衞生篇-文字內容.pdf",
+          "page": 2,
+          "locator": "PDF 第 2 页",
+          "source_url": "https://www.elderly.gov.hk/tc_chi/education_and_media_resources/files/Personal%20Hygiene_TC.pdf"
+        },
+        {
+          "id": "safe-2bc83871e3f037173301:fcfa6b550c49b37a",
+          "kind": "professional",
+          "corpus": "safety_guides",
+          "file": "p24_official/NHS-HOME.txt",
+          "page": null,
+          "locator": "第 23–25 段",
+          "source_url": "https://www.nhs.uk/conditions/dementia/living-with-dementia/home-environment/"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "X02",
+      "type": "专业跨库",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 147.89,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.1,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 118.46,
+          "evidence_count": 2
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.03,
+          "evidence_count": 2
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "diet-34b43fc0cdf2f49fa5aa:e95225ba2fde1c86",
+          "kind": "professional",
+          "corpus": "nutrition_sleep",
+          "file": "communication/世界卫生组织 沟通手册.pdf",
+          "page": 224,
+          "locator": "PDF 第 224 页",
+          "source_url": "https://www.who.int/publications/i/item/9789241515863"
+        },
+        {
+          "id": "comm-efebdb519b3f9b7ff521:3fc16b5ff4837dda",
+          "kind": "professional",
+          "corpus": "communication",
+          "file": "p23_official/NHS-COMM.txt",
+          "page": null,
+          "locator": "第 6–11 段",
+          "source_url": "https://www.nhs.uk/conditions/dementia/living-with-dementia/communication/"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "X03",
+      "type": "专业跨库",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 128.93,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.05,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 104.58,
+          "evidence_count": 2
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.07,
+          "evidence_count": 2
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "diet-34b43fc0cdf2f49fa5aa:e95225ba2fde1c86",
+          "kind": "professional",
+          "corpus": "nutrition_sleep",
+          "file": "communication/世界卫生组织 沟通手册.pdf",
+          "page": 224,
+          "locator": "PDF 第 224 页",
+          "source_url": "https://www.who.int/publications/i/item/9789241515863"
+        },
+        {
+          "id": "safe-2bc83871e3f037173301:fcfa6b550c49b37a",
+          "kind": "professional",
+          "corpus": "safety_guides",
+          "file": "p24_official/NHS-HOME.txt",
+          "page": null,
+          "locator": "第 23–25 段",
+          "source_url": "https://www.nhs.uk/conditions/dementia/living-with-dementia/home-environment/"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "A01",
+      "type": "模糊意图",
+      "expected_path": "SAS",
+      "path": "SAS",
+      "http": 200,
+      "status": "model_unavailable",
+      "accepted_status": true,
+      "elapsed_ms": 32.95,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "model_unavailable",
+          "elapsed_ms": 0.04,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "A02",
+      "type": "模糊意图",
+      "expected_path": "SAS",
+      "path": "SAS",
+      "http": 200,
+      "status": "model_unavailable",
+      "accepted_status": true,
+      "elapsed_ms": 24.33,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.05,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "model_unavailable",
+          "elapsed_ms": 0.02,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "A03",
+      "type": "模糊意图",
+      "expected_path": "SAS",
+      "path": "SAS",
+      "http": 200,
+      "status": "model_unavailable",
+      "accepted_status": true,
+      "elapsed_ms": 31.11,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.05,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "model_unavailable",
+          "elapsed_ms": 0.03,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "E01",
+      "type": "证据不足",
+      "expected_path": "SCAS",
+      "path": "SCAS",
+      "http": 200,
+      "status": "insufficient",
+      "accepted_status": true,
+      "elapsed_ms": 367.6,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.11,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "insufficient",
+          "elapsed_ms": 335.39,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "insufficient",
+          "elapsed_ms": 0.04,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "E02",
+      "type": "证据不足",
+      "expected_path": "SMAS",
+      "path": "SMAS",
+      "http": 200,
+      "status": "insufficient",
+      "accepted_status": true,
+      "elapsed_ms": 163.35,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.05,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "insufficient",
+          "elapsed_ms": 137.94,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "insufficient",
+          "elapsed_ms": 0.03,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "E03",
+      "type": "证据不足与地区",
+      "expected_path": "S",
+      "path": "S",
+      "http": 200,
+      "status": "insufficient",
+      "accepted_status": true,
+      "elapsed_ms": 30.71,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "blocked",
+          "elapsed_ms": 0.09,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "H01",
+      "type": "家属权限",
+      "expected_path": "SMAS",
+      "path": "SMAS",
+      "http": 200,
+      "status": "insufficient",
+      "accepted_status": true,
+      "elapsed_ms": 205.57,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "insufficient",
+          "elapsed_ms": 169.17,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "insufficient",
+          "elapsed_ms": 0.05,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "H02",
+      "type": "家属权限",
+      "expected_path": "S",
+      "path": "S",
+      "http": 200,
+      "status": "insufficient",
+      "accepted_status": true,
+      "elapsed_ms": 38.84,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "privacy_filter",
+          "status": "blocked",
+          "elapsed_ms": 0.09,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "H03",
+      "type": "家属权限",
+      "expected_path": "",
+      "path": "",
+      "http": 404,
+      "status": "not_found",
+      "accepted_status": true,
+      "elapsed_ms": 13.2,
+      "steps": [],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": null,
+      "hidden_for_elder": true
+    },
+    {
+      "id": "F01",
+      "type": "连续追问",
+      "expected_path": "SMAS",
+      "path": "SMAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 172.46,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.07,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 142.24,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.04,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "d45e8038-ad11-46b7-9de1-6588efd9dead",
+          "kind": "personal"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "F02",
+      "type": "连续追问",
+      "expected_path": "SMAS",
+      "path": "SMAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 164.04,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.04,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 136.37,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.05,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "d45e8038-ad11-46b7-9de1-6588efd9dead",
+          "kind": "personal"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "F03",
+      "type": "连续追问",
+      "expected_path": "SMAS",
+      "path": "SMAS",
+      "http": 200,
+      "status": "ok",
+      "accepted_status": true,
+      "elapsed_ms": 223.24,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.07,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 178.79,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.12,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [
+        {
+          "id": "d45e8038-ad11-46b7-9de1-6588efd9dead",
+          "kind": "personal"
+        }
+      ],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    },
+    {
+      "id": "F04",
+      "type": "连续追问及会话隔离",
+      "expected_path": "SAS",
+      "path": "SAS",
+      "http": 200,
+      "status": "model_unavailable",
+      "accepted_status": true,
+      "elapsed_ms": 28.84,
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.04,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "model_unavailable",
+          "elapsed_ms": 0.02,
+          "evidence_count": 0
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ],
+      "evidence": [],
+      "provenance": true,
+      "evidence_complete": true,
+      "missing_tools": [],
+      "extra_tools": [],
+      "model_status": "not_executed",
+      "hidden_for_elder": true
+    }
+  ],
+  "concurrency": [
+    {
+      "width": 1,
+      "mode": "across_elders",
+      "n": 20,
+      "p50_ms": 526.06,
+      "p95_ms": 609.17,
+      "http_errors": 0,
+      "degraded": 0,
+      "isolation_failures": 0,
+      "missing_personal": 0,
+      "samples": [
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 182.33,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 458.57,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 466.88,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 489.1,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 182.21,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 520.93,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 527.57,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 579.2,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 218.1,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 609.17,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 558.01,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 614.16,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 213.26,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 557.89,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 526.06,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 583.71,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 227.6,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 594.71,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 572.52,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 541.0,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        }
+      ]
+    },
+    {
+      "width": 4,
+      "mode": "across_elders",
+      "n": 20,
+      "p50_ms": 352.5,
+      "p95_ms": 601.02,
+      "http_errors": 0,
+      "degraded": 0,
+      "isolation_failures": 0,
+      "missing_personal": 0,
+      "samples": [
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 364.58,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 470.29,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 669.28,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 601.02,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 158.53,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 486.4,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 352.5,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 379.24,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 131.57,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 482.23,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 344.41,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 447.57,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 163.43,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 320.39,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 313.04,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 419.03,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 137.87,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 318.84,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 332.4,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 371.79,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        }
+      ]
+    },
+    {
+      "width": 8,
+      "mode": "across_elders",
+      "n": 32,
+      "p50_ms": 609.15,
+      "p95_ms": 1081.04,
+      "http_errors": 0,
+      "degraded": 0,
+      "isolation_failures": 0,
+      "missing_personal": 0,
+      "samples": [
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 655.55,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 636.84,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 1094.86,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 608.84,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 609.15,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 833.08,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 627.74,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 1081.04,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 463.24,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 497.83,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 898.6,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 780.23,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 464.97,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 592.28,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 580.26,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 490.61,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 434.92,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 693.4,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 826.77,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 405.27,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 348.81,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 680.21,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 844.63,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 645.45,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 483.73,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 748.22,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 687.54,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 708.39,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 537.41,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 463.09,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 460.67,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 499.69,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        }
+      ]
+    },
+    {
+      "width": 4,
+      "mode": "same_elder",
+      "n": 20,
+      "p50_ms": 531.98,
+      "p95_ms": 931.65,
+      "http_errors": 0,
+      "degraded": 0,
+      "isolation_failures": 0,
+      "missing_personal": 0,
+      "samples": [
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 641.01,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 628.95,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 616.78,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 1122.42,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 526.18,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 531.98,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 881.1,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 428.32,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 392.36,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 718.14,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 376.72,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 352.6,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 369.13,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 560.31,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 535.46,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 931.65,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 531.83,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 418.48,
+          "path": "SMAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 495.18,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        },
+        {
+          "http": 200,
+          "status": "ok",
+          "elapsed_ms": 618.09,
+          "path": "SMCAS",
+          "expected_personal": true,
+          "foreign_personal": false,
+          "degraded": false
+        }
+      ]
+    }
+  ],
+  "authorization": {
+    "overlap": 6,
+    "overlap_includes_fact": 6,
+    "post_revoke": 8,
+    "post_revoke_violations": 0,
+    "redis_key_deleted": 1,
+    "redis_expired_http": 401,
+    "relogin_http": 200,
+    "relogin_has_b_fact": true,
+    "rate_limit_http": 429,
+    "pending_candidate_status": "pending",
+    "pending_query_status": "insufficient",
+    "pending_query_evidence": []
+  },
+  "faults": {
+    "care_timeout": {
+      "http": 200,
+      "status": "partial",
+      "elapsed_ms": 200.01,
+      "evidence_kinds": [
+        "personal"
+      ],
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "ok",
+          "elapsed_ms": 130.25,
+          "evidence_count": 1
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "timeout",
+          "elapsed_ms": 40.24,
+          "evidence_count": 0
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "partial",
+          "elapsed_ms": 0.03,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ]
+    },
+    "memory_unavailable": {
+      "http": 200,
+      "status": "partial",
+      "elapsed_ms": 349.56,
+      "evidence_kinds": [
+        "professional"
+      ],
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.1,
+          "evidence_count": 0
+        },
+        {
+          "agent": "memory",
+          "tool": "anima_recall",
+          "status": "unavailable",
+          "elapsed_ms": 14.51,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 293.24,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "partial",
+          "elapsed_ms": 0.07,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ]
+    },
+    "client_disconnected": true,
+    "tool_continued_after_disconnect": true,
+    "graph_interrupted": {
+      "http": 500,
+      "status": "internal_error",
+      "elapsed_ms": 25.26,
+      "evidence_kinds": [],
+      "steps": []
+    },
+    "fresh_request": {
+      "http": 200,
+      "status": "ok",
+      "elapsed_ms": 328.02,
+      "evidence_kinds": [
+        "professional"
+      ],
+      "steps": [
+        {
+          "agent": "safety",
+          "tool": "p2_risk_preflight",
+          "status": "clear",
+          "elapsed_ms": 0.06,
+          "evidence_count": 0
+        },
+        {
+          "agent": "care",
+          "tool": "p2_retrieval",
+          "status": "answered",
+          "elapsed_ms": 289.73,
+          "evidence_count": 1
+        },
+        {
+          "agent": "companion",
+          "tool": "local_response",
+          "status": "ok",
+          "elapsed_ms": 0.08,
+          "evidence_count": 1
+        },
+        {
+          "agent": "safety",
+          "tool": "response_boundary",
+          "status": "clear",
+          "elapsed_ms": 0.0,
+          "evidence_count": 0
+        }
+      ]
+    }
+  },
+  "revoke_during_stub_generation": {
+    "mode": "test_double",
+    "stub_received_authorized_fact": true,
+    "http": 200,
+    "status": "memory_changed",
+    "evidence_n": 0,
+    "elapsed_ms": 318.82
+  },
+  "external_attempts": 0
+}

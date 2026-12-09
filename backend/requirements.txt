@@ -1,0 +1,18 @@
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+pydantic>=2.11,<3
+httpx>=0.28,<1
+http-ece==1.2.1
+websockets>=14,<18
+langgraph==1.2.24
+companion-engine @ https://codeload.github.com/spearsheep/anima-brain/zip/1acd8d1b537ed32a9d6181759188edc6e905e305#sha256=71e4676727ba322b755dc20731d4784ffd68f07ef39e8edb8def30018ca4fbe5
+pydantic-settings>=2.7,<3
+SQLAlchemy>=2.0.40,<2.1
+alembic>=1.15,<2
+PyMySQL[rsa]>=1.1,<2
+redis>=5.2,<8
+PyJWT>=2.10,<3
+pwdlib[argon2]>=0.2,<1
+python-multipart>=0.0.20,<1
+Pillow>=11.2,<13
+tzdata>=2025.1

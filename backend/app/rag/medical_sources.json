@@ -1,0 +1,153 @@
+{
+  "Frontotemporal Disorders_ Information for Patients, Families, and Caregivers（FTD痴呆症）.pdf": {
+    "title": "Frontotemporal Disorders: Information for Patients, Families, and Caregivers",
+    "publisher": "National Institute on Aging and NINDS, National Institutes of Health",
+    "source_url": "https://order.nia.nih.gov/sites/default/files/2024-05/frontotemporal-disorders.pdf",
+    "license": "美国联邦机构公开文本（仅正文）",
+    "license_url": "https://www.nia.nih.gov/about/policies",
+    "review": "approved", "language": "en", "category": "痴呆类型",
+    "date": "2023-12", "date_kind": "出版月",
+    "note": "依据封面、尾页出版编号 23-AG-6361 和官网同名 PDF 核对。只收纳基础、表现和诊断正文，排除封面、图像与联系方式。",
+    "sha256": "bce88a563f47d9d440364e053b65399fa977d97b2d02d70c97349f0f0783a04c",
+    "page_from": 3, "page_to": 17
+  },
+  "How Is Alzheimer's Disease Diagnosed_ _ National Institute on Aging.pdf": {
+    "title": "How Is Alzheimer's Disease Diagnosed?",
+    "publisher": "National Institute on Aging, National Institutes of Health",
+    "source_url": "https://www.nia.nih.gov/health/alzheimers-symptoms-and-diagnosis/how-alzheimers-disease-diagnosed",
+    "license": "NIA 公开领域文字（仅正文）", "license_url": "https://www.nia.nih.gov/about/policies",
+    "review": "approved", "language": "en", "category": "诊断",
+    "date": "2022-12-08", "date_kind": "本地副本标注的内容审核日期",
+    "note": "依据嵌入的原页链接、机构署名和正文核对。用于诊断流程科普，不作为检测批准状态或个人诊断依据。",
+    "sha256": "152cbc8987a908eefeb35b4cb0412c1969a01fec8e2bae2cc8fc5130efead7ae",
+    "start": "Doctors use several methods and tools", "end": "For more information about Alzheimer's", "page_to": 4
+  },
+  "How Is Alzheimer's Disease Treated_ _ National Institute on Aging（其他痴呆症）.pdf": {
+    "title": "How Is Alzheimer's Disease Treated?",
+    "publisher": "National Institute on Aging, National Institutes of Health",
+    "source_url": "https://www.nia.nih.gov/health/alzheimers-treatment/how-alzheimers-disease-treated",
+    "license": "NIA 公开领域文字（仅正文）", "license_url": "https://www.nia.nih.gov/about/policies",
+    "review": "approved", "language": "en", "category": "治疗科普",
+    "date": "2023-09-12", "date_kind": "本地副本标注的内容审核日期",
+    "note": "出处、标题与官网匹配。仅收纳行为症状和非药物管理的一般原则。排除与正文在同页交错的药物表格、用药注意事项和药品状态。",
+    "sha256": "97bd93f1eeea4a4aa44dea9b2f6bb6945fd59405af3eb8ede55e5e0bb91e5b69",
+    "start": "Managing behavioral symptoms of Alzheimer’s disease", "end": "Learn more about behavioral changes", "page_from": 5, "page_to": 5
+  },
+  "What Causes Alzheimer's Disease_ _ National Institute on Aging.pdf": {
+    "title": "What Causes Alzheimer's Disease?", "publisher": "National Institute on Aging, National Institutes of Health",
+    "source_url": "https://www.nia.nih.gov/health/alzheimers-causes-and-risk-factors/what-causes-alzheimers-disease",
+    "license": "NIA 公开领域文字（仅正文）", "license_url": "https://www.nia.nih.gov/about/policies",
+    "review": "approved", "language": "en", "category": "风险降低", "date": "2024-07-02", "date_kind": "内容审核日期",
+    "note": "依据原页链接和机构署名收纳风险因素科普，区分关联与因果。",
+    "sha256": "07ef532de1d5635153354b82fea5551fb70aa567a3f876a507f7379455205c88",
+    "start": "Alzheimer’s disease is a brain disorder", "end": "For more information about causes of Alzheimer's disease", "page_to": 5
+  },
+  "What Is Dementia_ Symptoms, Types, and Diagnosis _ National Institute on Aging.pdf": {
+    "title": "What Is Dementia? Symptoms, Types, and Diagnosis", "publisher": "National Institute on Aging, National Institutes of Health",
+    "source_url": "https://www.nia.nih.gov/health/alzheimers-and-dementia/what-dementia-symptoms-types-and-diagnosis",
+    "license": "NIA 公开领域文字（仅正文）", "license_url": "https://www.nia.nih.gov/about/policies",
+    "review": "approved", "language": "en", "category": "疾病基础", "date": "2022-12-08", "date_kind": "内容审核日期",
+    "note": "已核对官方网站及基础定义文本。去除网页菜单和订阅信息。",
+    "sha256": "37a3f4db2893c5a00a1770ab744465b76c0147c8f773dc6f00e044a4a205677c",
+    "start": "Dementia is the loss of cognitive functioning", "end": "For more information about dementia", "page_to": 7
+  },
+  "阿兹海默病简明资料 _ National Institute on Aging.pdf": {
+    "title": "阿兹海默病简明资料", "publisher": "National Institute on Aging, National Institutes of Health",
+    "source_url": "https://www.nia.nih.gov/health/alzheimers-and-dementia/alzheimers-disease-fact-sheet-simplified-chinese",
+    "license": "NIA 官方简体中文版公开领域文字（仅正文）", "license_url": "https://www.nia.nih.gov/about/policies",
+    "review": "approved", "language": "zh-CN", "category": "发展阶段",
+    "note": "官方简体中文版，其章节与本地副本相符。文件未见明确发布日期，使用正文页并截去药品章节。",
+    "sha256": "a16607b7b5947a232b1ec7fdf556480af751c7f51e2ec3343ab1c585a76101b3",
+    "start": "阿兹海默病是一种大脑疾病", "end": "如何治疗阿兹海默病?", "page_to": 5
+  },
+  "什么是轻度认知障碍？_美国国家老龄研究所.pdf": {
+    "title": "什么是轻度认知障碍？", "language": "zh-CN", "category": "症状",
+    "date": "2021-04-12", "date_kind": "本地副本标注的内容审核日期",
+    "audit": {
+      "source_check_note": "副本分享链接指向 NIA 英文原文，官网轻度认知障碍主题可验证。直接请求旧网址返回 405。",
+      "reference_url": "https://www.nia.nih.gov/alzheimers/topics/mild-cognitive-impairment"
+    },
+    "note": "链接指向 NIA 英文页面，当前中文副本的翻译来源与准确性尚未核实。"
+  },
+  "路易体痴呆：病因、症状与诊断 _美国国家老龄研究所.pdf": {
+    "title": "路易体痴呆：病因、症状与诊断", "language": "zh-CN", "category": "痴呆类型",
+    "date": "2025-01-27", "date_kind": "内容审核日期",
+    "audit": {
+      "source_check_note": "NIA 英文页面与副本主题和 2025-01-27 审核标记对应。中文翻译身份尚待核实。",
+      "reference_url": "https://www.nia.nih.gov/health/what-lewy-body-dementia"
+    },
+    "note": "链接指向 NIA 英文页面，当前中文副本的翻译来源与准确性尚未核实。"
+  },
+  "世界卫生组织 痴呆.pdf": {
+    "title": "痴呆症", "language": "zh-CN", "category": "疾病基础",
+    "source_url": "https://www.who.int/zh/news-room/fact-sheets/detail/dementia/",
+    "audit": {
+      "source_verification": "verified",
+      "source_page_date": "2026-10-26",
+      "source_check_note": "WHO 中文原页可验证。抽查本地要点、治疗护理和全球行动计划段落与原页对应。2026-10-26 为原页日期，本地转存日期未标注。",
+      "document_quality_note": "5 页 PDF 有可提取正文，中文事实清单主要章节在本地文件中可定位，全文准入范围仍待核验。"
+    }
+  },
+  "世界卫生组织 老年人精神健康.docx": {
+    "title": "老年人精神健康", "language": "zh-CN", "category": "风险降低",
+    "source_url": "https://www.who.int/zh/news-room/fact-sheets/detail/mental-health-of-older-adults",
+    "note": "已定位世界卫生组织原页。DOCX 转录版本和整篇复用范围待核对。",
+    "audit": {
+      "source_verification": "verified",
+      "source_page_date": "2026-07-20",
+      "integrity": "partial_copy",
+      "source_check_note": "WHO 中文原页可验证，正文开头及流行率段落匹配。2026-07-20 为原页日期，本地转存日期未标注。",
+      "document_quality_note": "DOCX 止于治疗和护理。官方页面后续的世卫组织应对及参考文献在本地副本中缺失。"
+    }
+  },
+  "中国卫生院行业标准.pdf": {
+    "title": "老年人认知障碍预防干预技术标准（WS/T 875—2026）", "publisher": "中华人民共和国国家卫生健康委员会",
+    "source_url": "https://www.nhc.gov.cn/wjw/c100310/202603/84b6a17122cb497382cd710faf6784c1/files/WST%20875%E2%80%942026-20260318095339426.pdf",
+    "language": "zh-CN", "category": "医学指南", "date": "2026-02-28", "date_kind": "标准封面发布日期",
+    "license": "全文机器索引和再分发许可待核", "note": "标准编号、发布机构与官网一致，许可未确认。",
+    "audit": {
+      "authority": "authoritative",
+      "source_verification": "verified",
+      "source_check_note": "已核对官方标准 PDF 及发布通告的标准号、名称、发布和实施日期。PDF 字节不同，7 页规范化抽取文本逐页一致。",
+      "reference_url": "https://www.nhc.gov.cn/cms-search/xxgk/getManuscriptXxgk.htm?id=bc137ea10a084a9e87ed57902be81cb5",
+      "freshness": "in_effect",
+      "document_version": "WS/T 875—2026",
+      "publication_date": "2026-02-28",
+      "source_page_date": "2026-03-18",
+      "effective_date": "2026-09-01",
+      "admission_reason": "正式推荐性卫生行业标准，发布日期与实施日期已核实。标准附件全文索引与证据展示的使用依据仍需单独确认。",
+      "admission_requirements": "取得覆盖标准附件全文索引和片段展示的明确许可或适用依据。复核官方 PDF 页序、表格与专业机构适用范围。",
+      "document_quality_note": "7 页规范化抽取文本逐页与官方 PDF 一致。图表和版式保真仍需独立检查。"
+    }
+  },
+  "国家卫生健康委等15个部门关于联合印发《应对老年期痴呆国家行动计划（2024-2030年）》的通知.pdf": {
+    "title": "应对老年期痴呆国家行动计划（2024—2030年）", "publisher": "国家卫生健康委等15个部门",
+    "source_url": "https://www.nhc.gov.cn/lljks/c100158/202501/4b4476877f21467fbfcea71bc90d8313.shtml",
+    "language": "zh-CN", "category": "卫生政策", "date": "2025-01-03", "date_kind": "国家卫生健康委网站发布日期",
+    "review": "approved",
+    "license": "中国著作权法第五条第一项适用范围内的行政文件正文",
+    "license_url": "https://www.ncac.gov.cn/xxfb/flfg/flfg_532/202103/t20210309_50530.html",
+    "note": "依据部门联合印发通知及中国政府网正式转发核对，仅索引可逐段核对的行动计划行政正文。网站页眉页脚、图表与跨页残句排除。证据限政策检索和政策问答使用。",
+    "sha256": "cafeb41ca212914367a407a6b5391d022cfe7a47804f16b89df31cda707095e6",
+    "sections": [
+      {"page_from": 2, "page_to": 2, "start": "随着人口", "end": "主要目标"},
+      {"page_from": 3, "page_to": 4},
+      {"page_from": 7, "page_to": 7, "start": "推动痴呆老年人家庭适老化改造"},
+      {"page_from": 8, "page_to": 9}
+    ],
+    "audit": {
+      "authority": "authoritative",
+      "source_verification": "verified",
+      "source_check_note": "国卫老龄发〔2024〕42号。逐段与中国政府网转发正文比较，入库范围规范化文本匹配。卫健委原页直接请求返回 412，政府网转发可用。",
+      "reference_url": "https://app.www.gov.cn/govdata/gov/202501/04/523309/article.html",
+      "reuse_status": "official_administrative_text",
+      "freshness": "in_effect",
+      "document_version": "国卫老龄发〔2024〕42号，2024-12-31印发",
+      "publication_date": "2025-01-03",
+      "source_page_date": "2025-01-04",
+      "document_quality_note": "6 个拟收录的原文件页面范围与官方转发文本逐段匹配。仅保留完整段落及政策语境。",
+      "admission_reason": "已完成行政文件身份、正文版本和许可适用范围核验。仅批准第 2、3、4、7、8、9 页指定正文。",
+      "admission_requirements": "已满足当前政策正文索引范围。扩大范围时逐页重新核对，网站版式和图表不在本次批准范围内。"
+    }
+  }
+}

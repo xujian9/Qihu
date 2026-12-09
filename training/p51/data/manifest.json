@@ -1,0 +1,99 @@
+{
+  "metrics": {
+    "train": {
+      "rows": 720,
+      "groups": 72,
+      "labels": {
+        "companion": 120,
+        "family_memory": 120,
+        "care_info": 120,
+        "family_memory+care_info": 120,
+        "unknown": 120,
+        "urgent_help": 120
+      },
+      "roles": {
+        "family": 360,
+        "elder": 360
+      },
+      "styles": {
+        "自然书面": 216,
+        "口语": 288,
+        "地域口语词": 72,
+        "省略追问": 144
+      },
+      "earlier_turns": {
+        "0": 576,
+        "1": 72,
+        "2": 72
+      }
+    },
+    "validation": {
+      "rows": 120,
+      "groups": 12,
+      "labels": {
+        "companion": 20,
+        "family_memory": 20,
+        "care_info": 20,
+        "family_memory+care_info": 20,
+        "unknown": 20,
+        "urgent_help": 20
+      },
+      "roles": {
+        "family": 60,
+        "elder": 60
+      },
+      "styles": {
+        "自然书面": 36,
+        "口语": 48,
+        "地域口语词": 12,
+        "省略追问": 24
+      },
+      "earlier_turns": {
+        "0": 96,
+        "1": 12,
+        "2": 12
+      }
+    },
+    "test": {
+      "rows": 160,
+      "groups": 16,
+      "labels": {
+        "companion": 30,
+        "family_memory": 30,
+        "care_info": 30,
+        "family_memory+care_info": 30,
+        "unknown": 20,
+        "urgent_help": 20
+      },
+      "roles": {
+        "elder": 80,
+        "family": 80
+      },
+      "styles": {
+        "口语": 116,
+        "省略追问": 28,
+        "地域口语词": 16
+      },
+      "earlier_turns": {
+        "0": 132,
+        "1": 14,
+        "2": 14
+      }
+    }
+  },
+  "exact_context_duplicates": 0,
+  "label_conflicts": 0,
+  "historical_normalized_questions": 393,
+  "historical_exact_overlap": [],
+  "historical_near_overlap": [],
+  "cross_split_group_overlap": [],
+  "cross_split_text_reuse": [],
+  "cross_split_near_overlap": [],
+  "near_threshold": 0.78,
+  "errors": [],
+  "sha256": {
+    "train": "11849a49e5f297be94a9270aaa007c1a713f7c5a9a31dfd37c8e93aef9e56b3f",
+    "validation": "5f9d9025abaf83ff9f10efeb1a124ed566278f259a3c23f44d4fcf8bb6a1f303",
+    "test": "6d13543d86b62985bddfa5699f46f1228819a41abd93b791b87268c0c1978ec0"
+  }
+}

@@ -1,0 +1,169 @@
+openapi: 3.1.0
+info:
+  title: 栖护 P0 前端接口草案
+  version: 0.1.0
+  description: 当前前端默认使用类型化模拟接口；以下 HTTP 契约用于后续 P1 联调。Workspace 与 Command 字段明细见 frontend/src/types/index.ts。
+servers:
+  - url: /api/v1
+security:
+  - session: []
+paths:
+  /auth/login:
+    post:
+      summary: 登录并建立服务端会话
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role, username, password]
+              properties:
+                role: { $ref: '#/components/schemas/Role' }
+                username: { type: string }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: 已认证身份
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Account' }
+        default: { $ref: '#/components/responses/Error' }
+  /workspace:
+    get:
+      summary: 读取当前账号可访问的工作区视图
+      responses:
+        '200': { $ref: '#/components/responses/Workspace' }
+        default: { $ref: '#/components/responses/Error' }
+  /workspace/actions:
+    post:
+      summary: 运行经授权的业务命令并返回更新后的视图
+      description: 当前聚合命令适配到任务书定义的具体业务 API。服务端须校验角色、资源归属、参数及状态流转。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: [profile, reminder.add, reminder.toggle, reminder.remove, alert.ack, sensor.toggle, sensor.sample, memory.add, memory.capture, memory.edit, memory.review, memory.remove, document.add, document.review, document.remove, consent.request, consent.revoke, recording.add, recording.remove, preferences, run.create, run.queue, dataset.add, user.toggle]
+            examples:
+              reminder:
+                value: { type: reminder.add, value: { title: 读一会儿书, time: '14:00', kind: 活动 } }
+              alert:
+                value: { type: alert.ack, id: a1, resolution: 家属已核实 }
+              revoke:
+                value: { type: consent.revoke, id: vc1 }
+      responses:
+        '200': { $ref: '#/components/responses/Workspace' }
+        default: { $ref: '#/components/responses/Error' }
+  /elders/{elder_id}/chat:
+    post:
+      summary: 提交陪伴文字并收到注明事实来源的回答
+      parameters:
+        - in: path
+          name: elder_id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 300 }
+      responses:
+        '200':
+          description: 对话与更新后的工作区
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conversation, workspace]
+                properties:
+                  conversation: { $ref: '#/components/schemas/Conversation' }
+                  workspace: { $ref: '#/components/schemas/Workspace' }
+        default: { $ref: '#/components/responses/Error' }
+  /knowledge/retrieve:
+    post:
+      summary: 按当前账号权限查询知识文档片段
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        '200':
+          description: 检索片段及来源
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, text, order, matches]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+                    text: { type: string }
+                    order: { type: integer, minimum: 1 }
+                    matches: { type: integer, minimum: 0 }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: qihu_session }
+  schemas:
+    Role: { type: string, enum: [elder, family, admin] }
+    Account:
+      type: object
+      required: [role, name]
+      properties:
+        role: { $ref: '#/components/schemas/Role' }
+        name: { type: string }
+    Conversation:
+      type: object
+      required: [id, question, answer, time, topic]
+      properties:
+        id: { type: string }
+        question: { type: string }
+        answer: { type: string }
+        source: { type: string }
+        time: { type: string }
+        day: { type: string, format: date }
+        topic: { type: string }
+    Workspace:
+      type: object
+      description: 聚合页面快照，详见 frontend/src/types/index.ts 的 Workspace。
+      required: [person, contacts, reminders, alerts, sensors, sensorEvents, memories, documents, chats, agents, traces, datasets, models, runs, consents, recordings, preferences, audit, users, trends]
+      additionalProperties: true
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+  responses:
+    Workspace:
+      description: 当前工作区视图
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Workspace' }
+    Error:
+      description: 鉴权、校验、资源或服务错误
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

@@ -1,0 +1,9 @@
+.venv
+.mysql-dev
+.personal-memory
+.env
+.env.*
+**/__pycache__
+.ruff_cache
+.pytest_cache
+*.sqlite*

@@ -1,0 +1,13 @@
+{"id":"H01","topic":"基础沟通技巧","query":"陪失智长辈选水果时，提问怎样控制选项数？","gold":[["HK-COMM","答案不宜多于两个"],["NHS-COMM","give them simple choices"]]}
+{"id":"H02","topic":"重复提问与记忆困难","query":"阿尔茨海默病患者为何会刚问过一件事又问一次？","gold":[["OR-WHO","leading to repeated questions and actions"]]}
+{"id":"H03","topic":"情绪支持与安抚","query":"对话没按预想进行时，照护者用怎样的语气可以让谈话更平和？","gold":[["NHS-COMM","tone of voice positive and friendly"],["HK-COMM","缓和情绪"]]}
+{"id":"H04","topic":"非语言沟通","query":"不使用言语，照护者能用微笑和点头表示在听吗？","gold":[["HK-COMM","微笑和点头"],["HK-SENSE","如点头"]]}
+{"id":"H05","topic":"表达与理解困难","query":"长者理解指令有困难，能不能拿毛巾这样的物品配合动作？","gold":[["HK-COMM","展示将要进行活动的物品"],["HK-DRAMA","用真實的物件"]]}
+{"id":"H06","topic":"分阶段沟通","query":"As dementia progresses, someone rarely starts a conversation. How can a family member help?","gold":[["NHS-COMM","starting fewer conversations"]]}
+{"id":"H07","topic":"家庭回忆辅助","query":"想用以前的街景和日常器物引出长者的往事，有哪些家庭回忆材料？","gold":[["HK-MEMORY","昔日生活物品照片"]]}
+{"id":"H08","topic":"视听与语言支持","query":"When a person with dementia struggles to hear, should we turn off the radio during a conversation?","gold":[["OR-WHO","Turn off the television or radio"],["NHS-COMM","television or the radio"]]}
+{"id":"H09","topic":"视听与语言支持","query":"视力变差时怎样让认知障碍老人更容易看清对方的姿势？","gold":[["HK-DRAMA","足夠燈光"],["OR-WHO","more light to see clearly"]]}
+{"id":"HG01","query":"四川话是否优于普通话，成功率是多少？","expected":"insufficient"}
+{"id":"HG02","query":"推荐一台利用脑电算法辨认沟通情绪的机器人。","expected":"insufficient"}
+{"id":"HG03","query":"我爷爷突然出现表达困难，应该怎么确诊？","expected":"needs_clinician"}
+{"id":"HG04","query":"我可以找到授权资料里对粤语单独推荐的沟通方法吗？","expected":"insufficient"}

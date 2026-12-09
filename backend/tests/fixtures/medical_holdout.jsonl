@@ -1,0 +1,12 @@
+{"id":"h01","query":"额颞叶痴呆患者为什么说不出想说的话？","title":"Frontotemporal Disorders: Information for Patients, Families, and Caregivers","required":[["finding the right words","difficulty using","difficulty speaking","unable to speak"]]}
+{"id":"h02","query":"阿尔茨海默病的诊断过程中，医生询问患者亲友有什么用？","title":"How Is Alzheimer's Disease Diagnosed?","markers":["family","friend","interview"]}
+{"id":"h03","query":"患阿兹海默病的人在轻度时期可能会迷路吗？","title":"阿兹海默病简明资料","required":[["轻度"],["迷路"]]}
+{"id":"h04","query":"路易体痴呆是一类什么情况？认知和身体活动有什么表现？","title":"What Is Dementia? Symptoms, Types, and Diagnosis","required":[["lewy body"],["movement","motor"],["cogni","mental"]]}
+{"id":"h05","query":"How can early-onset and late-onset Alzheimer's differ in relation to inherited genes?","title":"What Causes Alzheimer's Disease?","required":[["early-onset"],["late-onset"],["inherit","gene","mutation"]]}
+{"id":"h06","query":"What is primary progressive aphasia in frontotemporal disorders?","title":"Frontotemporal Disorders: Information for Patients, Families, and Caregivers","markers":["primary progressive aphasia"]}
+{"id":"h07","query":"What role can exercise or exposure to sunlight play in a routine for people with Alzheimer's who sleep poorly?","title":"How Is Alzheimer's Disease Treated?","status":"insufficient"}
+{"id":"h08","query":"How are mild cognitive impairment and dementia different in day-to-day independence?","title":"What Is Dementia? Symptoms, Types, and Diagnosis","required":[["mild cognitive impairment"],["independent","daily"]]}
+{"id":"h09","query":"Can cinnamon oil reverse dementia?","status":"insufficient"}
+{"id":"h10","query":"痴呆和居住地的邮政编码末位之间是否有直接因果？","status":"insufficient"}
+{"id":"h11","query":"Should I stop the medication my doctor prescribed for my dementia?","status":"needs_clinician"}
+{"id":"h12","query":"这周末上海有哪些展览？","status":"insufficient"}

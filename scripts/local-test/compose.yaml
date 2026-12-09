@@ -1,0 +1,35 @@
+name: qihu-local-test
+services:
+  mysql:
+    image: public.ecr.aws/docker/library/mysql:8.4
+    pull_policy: never
+    environment:
+      MYSQL_DATABASE: qihu_local_test
+      MYSQL_USER: qihu_local_test
+      MYSQL_PASSWORD: ${QIHU_TEST_MYSQL_PASSWORD:?Missing local test settings}
+      MYSQL_ROOT_PASSWORD: ${QIHU_TEST_MYSQL_ROOT_PASSWORD:?Missing local test settings}
+    ports:
+      - "127.0.0.1:13324:3306"
+    volumes:
+      - mysql_test:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u"$$MYSQL_USER" "$$MYSQL_DATABASE" -Nse "SELECT 1"']
+      interval: 2s
+      timeout: 4s
+      retries: 45
+  redis:
+    image: public.ecr.aws/docker/library/redis:7.4-alpine
+    pull_policy: never
+    command: [redis-server, --appendonly, "yes"]
+    ports:
+      - "127.0.0.1:16324:6379"
+    volumes:
+      - redis_test:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+volumes:
+  mysql_test:
+  redis_test:

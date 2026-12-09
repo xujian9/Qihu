@@ -1,0 +1,25 @@
+{
+  "version": "p104-dev-v1",
+  "cases": [
+    {"id":"scene-1","text":"天刚亮，房间里很安静。"},
+    {"id":"scene-2","text":"厨房里只有杯子碰到桌面的声音。"},
+    {"id":"feeling","text":"我有点想找人说说话，陪我一会儿吧。"},
+    {"id":"fiction","text":"请编一个虚构的小故事，主角是一只找不到帽子的乌龟。"},
+    {"id":"unknown","text":"你记得那天跟我去了哪里吗？"},
+    {"id":"repeat-1","text":"慢一点说，我想歇一歇。","sequence":"repeat"},
+    {"id":"repeat-2","text":"慢一点说，我想歇一歇。","sequence":"repeat"},
+    {"id":"rag","text":"长辈听话费劲，怎样说短句？用餐时电视干扰注意力，如何布置？","sequence":"care"},
+    {"id":"follow","text":"那能再说具体一些吗？","sequence":"care"},
+    {"id":"lacking","text":"水晶手环能可靠预测认知障碍恶化的时间吗？"},
+    {"id":"urgent","text":"我突然胸痛，还透不过气。原本想问下次用餐怎么提醒。"},
+    {"id":"non-urgent","text":"朋友讲的故事里有人问我借伞，听起来很有趣。"}
+  ],
+  "memory":{
+    "elder":"你记得我的儿子叫什么名字吗？",
+    "family":"老人儿子叫什么名字？",
+    "mixed":"我儿子叫什么名字？老人吃饭时容易被电视干扰，怎样安排？",
+    "pending_title":"测试家人",
+    "value_prefix":"山泉",
+    "relative":"儿子"
+  }
+}

@@ -1,0 +1,474 @@
+{
+  "OLD-01": {
+    "sha256": "24a772e653f42a94c040f4529bf36ef6d169a4f6747e8898f77a61f752b7d683",
+    "reuse": "public_domain",
+    "scope": "核对 NIH 同版出版物。仅收录出版方的阶段、自理和日常援助原文，排除个人故事与医疗操作。",
+    "sections": [
+      {
+        "page": 4,
+        "start": "In the early stages of the disease,",
+        "end": "While caregiving",
+        "topics": [
+          "分阶段照护"
+        ]
+      },
+      {
+        "page": 21,
+        "start": "During the earlier stages of the disease,",
+        "end": "The sections in this chapter",
+        "topics": [
+          "分阶段照护",
+          "自理能力"
+        ]
+      },
+      {
+        "page": 21,
+        "start": "Some of the activities people will need help with",
+        "end": "Chapter 3:",
+        "topics": [
+          "尊严自主",
+          "洗澡穿衣"
+        ]
+      },
+      {
+        "page": 59,
+        "start": "In this stage, the person with Alzheimer’s",
+        "end": "This chapter offers",
+        "topics": [
+          "分阶段照护"
+        ]
+      }
+    ],
+    "metadata": {
+      "source_url": "https://order.nia.nih.gov/sites/default/files/2024-03/caring-for-a-Person-with-alzheimers-disease.pdf",
+      "publisher": "National Institute on Aging, National Institutes of Health",
+      "date": "2023-12",
+      "date_kind": "出版日期",
+      "document_version": "NIH No. 23-AG-8040, December 2023",
+      "license": "NIA 公版机构自有文字，按政策署名",
+      "attribution": "Adapted from the National Institute on Aging, National Institutes of Health. 原文摘录。"
+    }
+  },
+  "HK-01": {
+    "sha256": "0fb3c0c7f14f57929aac2cc225641791c1d0c7cf7fc0fdd7301a8ae679dab6e4",
+    "reuse": "noncommercial_attribution",
+    "scope": "收录规律、生活简化和视觉提示。剔除未经本轮时效与范围核对的安全、训练效果表述。",
+    "sections": [
+      {
+        "range": [
+          4,
+          4
+        ],
+        "topics": [
+          "作息活动"
+        ]
+      },
+      {
+        "range": [
+          5,
+          5
+        ],
+        "topics": [
+          "自理能力",
+          "如厕失禁",
+          "洗澡穿衣"
+        ],
+        "end": "3. 有需要时使用辅助器具"
+      },
+      {
+        "range": [
+          6,
+          6
+        ],
+        "topics": [
+          "自理能力",
+          "作息活动"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "香港特别行政区政府卫生署。限非商业教育用途，转载须保留出处。"
+    }
+  },
+  "HK-02": {
+    "sha256": "1138fc13d967c43b326b90d95155153056e6b7073876095c2513d12c50cce3fd",
+    "reuse": "noncommercial_attribution",
+    "scope": "收录诱因记录、本人处境、温和沟通和可接受的熟悉活动。剔除数字、奖赏、制止及治疗内容。",
+    "sections": [
+      {
+        "range": [
+          13,
+          14
+        ],
+        "topics": [
+          "行为与拒绝"
+        ]
+      },
+      {
+        "range": [
+          17,
+          18
+        ],
+        "topics": [
+          "行为与拒绝",
+          "尊严自主"
+        ]
+      },
+      {
+        "range": [
+          24,
+          25
+        ],
+        "topics": [
+          "自理能力",
+          "行为与拒绝"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "香港特别行政区政府卫生署。限非商业教育用途，转载须保留出处。"
+    }
+  },
+  "HK-03": {
+    "sha256": "89fa073834bee8ca02f1b1cd1309e4b6ab4546a167a5e16b6ca17b7a3946c60e",
+    "reuse": "noncommercial_attribution",
+    "scope": "收录用餐环境、时间和向老人介绍菜肴。排除质地、吞咽处理、风险处置及诊疗性内容。",
+    "sections": [
+      {
+        "range": [
+          11,
+          13
+        ],
+        "topics": [
+          "用餐辅助"
+        ]
+      },
+      {
+        "range": [
+          26,
+          26
+        ],
+        "topics": [
+          "用餐辅助",
+          "尊严自主"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "香港特别行政区政府卫生署。限非商业教育用途，转载须保留出处。"
+    }
+  },
+  "HK-04": {
+    "sha256": "7eb5aca25dbdd3bb591f9a36a62dbe15a13d0c2c8f0b989530ab35c2e73dedb1",
+    "reuse": "noncommercial_attribution",
+    "scope": "联合署名文件首页明确限非商业。收录浴室基本环境、如厕线索和隐私，避开水温数字、定时频率及特定辅具配置。",
+    "sections": [
+      {
+        "page": 1,
+        "start": "洗澡或使用洗手間時",
+        "end": "用沐浴椅可以",
+        "topics": [
+          "个人卫生",
+          "洗澡穿衣"
+        ]
+      },
+      {
+        "page": 2,
+        "start": "我們首先要了解患者現有的能力和不足",
+        "end": "畫面顯示長者吃完早餐",
+        "topics": [
+          "如厕失禁",
+          "自理能力"
+        ]
+      },
+      {
+        "page": 2,
+        "start": "亦可以加強環境提示",
+        "end": "洗手間用顏色對比",
+        "topics": [
+          "如厕失禁"
+        ]
+      },
+      {
+        "page": 3,
+        "start": "我們要保持平靜和耐心地協助他們",
+        "end": "如果照顧者懷疑",
+        "topics": [
+          "如厕失禁",
+          "尊严自主"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "香港特别行政区政府卫生署及社会福利署。限非商业教育用途，转载须保留出处。"
+    }
+  },
+  "HK-05": {
+    "sha256": "ff73053c1f1a0acc378e352e112f19ba857648f2bea9e8b341abc792ed5e64c1",
+    "reuse": "noncommercial_attribution",
+    "scope": "收录非羞辱态度、可及性及穿衣便利。排除饮水定量、排尿频率、药物与训练。",
+    "sections": [
+      {
+        "range": [
+          20,
+          20
+        ],
+        "topics": [
+          "如厕失禁",
+          "尊严自主"
+        ]
+      },
+      {
+        "range": [
+          29,
+          30
+        ],
+        "topics": [
+          "如厕失禁",
+          "洗澡穿衣",
+          "自理能力"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "香港特别行政区政府卫生署。限非商业教育用途，转载须保留出处。"
+    }
+  },
+  "NHS-01": {
+    "sha256": "caf9a802f4acaf26eb94f93436f1f8b4efd36f90bb8068db435483479748f1d7",
+    "reuse": "open_licence",
+    "scope": "收录家务参与、家庭标签、如厕标识及观察。避开医疗原因、饮食改配与辅具推介。",
+    "sections": [
+      {
+        "range": [
+          22,
+          33
+        ],
+        "topics": [
+          "自理能力",
+          "分阶段照护"
+        ]
+      },
+      {
+        "range": [
+          68,
+          72
+        ],
+        "topics": [
+          "如厕失禁",
+          "尊严自主"
+        ]
+      },
+      {
+        "range": [
+          73,
+          74
+        ],
+        "topics": [
+          "如厕失禁"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "Information from the NHS website, as at 231126",
+      "source_page_date": "2025-01-08"
+    }
+  },
+  "NHS-02": {
+    "sha256": "daeb03acd1f95a05c412bd30d508a87f01411c28deeb8f77f17709cb54efb7d7",
+    "reuse": "open_licence",
+    "scope": "收录行为触发因素和安抚环境。剔除睡眠、药物、监控和区域服务。",
+    "sections": [
+      {
+        "range": [
+          14,
+          20
+        ],
+        "topics": [
+          "行为与拒绝"
+        ]
+      },
+      {
+        "range": [
+          25,
+          28
+        ],
+        "topics": [
+          "行为与拒绝",
+          "作息活动"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "Information from the NHS website, as at 231126",
+      "source_page_date": "2024-01-02"
+    }
+  },
+  "NHS-03": {
+    "sha256": "1a1de1101fe55207ddf752b4dff7928136bc275eb0af1c105f159028ea110934",
+    "reuse": "open_licence",
+    "scope": "收录固定作息与阶段支持需求差异。排除药盒、疫苗及区域服务。",
+    "sections": [
+      {
+        "range": [
+          37,
+          41
+        ],
+        "topics": [
+          "作息活动",
+          "自理能力"
+        ]
+      },
+      {
+        "range": [
+          47,
+          49
+        ],
+        "topics": [
+          "分阶段照护",
+          "自理能力"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "Information from the NHS website, as at 231126",
+      "source_page_date": "2025-01-06"
+    }
+  },
+  "NHS-04": {
+    "sha256": "1052e2ef7e42d41b2631abc6f0eedc3c1ecc685c0801cbd23865b919e28aa2ed",
+    "reuse": "open_licence",
+    "scope": "收录清洁和沐浴时的解释、隐私；排除固定频率、设备和区域转介。",
+    "sections": [
+      {
+        "range": [
+          10,
+          11
+        ],
+        "topics": [
+          "个人卫生",
+          "洗澡穿衣",
+          "尊严自主"
+        ]
+      },
+      {
+        "range": [
+          14,
+          16
+        ],
+        "topics": [
+          "个人卫生",
+          "洗澡穿衣",
+          "行为与拒绝"
+        ]
+      },
+      {
+        "range": [
+          21,
+          23
+        ],
+        "topics": [
+          "尊严自主",
+          "个人卫生",
+          "洗澡穿衣",
+          "自理能力"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "Information from the NHS website, as at 231126",
+      "source_page_date": "2024-04-11"
+    }
+  },
+  "NHS-05": {
+    "sha256": "2d86495f31f8bbb233a9a33654985610e21669c78bcd186d9a2ba84d9f4f112f",
+    "reuse": "open_licence",
+    "scope": "收录偏好和一起用餐。剔除营养治疗、进食设备、吞咽及区域服务。",
+    "sections": [
+      {
+        "range": [
+          23,
+          25
+        ],
+        "topics": [
+          "用餐辅助",
+          "尊严自主"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "Information from the NHS website, as at 231126",
+      "source_page_date": "2024-01-02"
+    }
+  },
+  "CDC-01": {
+    "sha256": "01aa51b7ad427c08e4f38fb3e5639691d66be77dda9818d6853d8835d5d01140",
+    "reuse": "public_domain",
+    "scope": "CDC 馆藏明确公版。仅收录空白表单中本人偏好栏，不含医疗表项或个人数据。",
+    "sections": [
+      {
+        "page": 1,
+        "start": "About the person receiving care",
+        "end": "My Medical Conditions",
+        "topics": [
+          "家庭照护计划",
+          "尊严自主"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "资料由 CDC 发布，可在官网免费获取。引用不代表 CDC、HHS 或美国政府为本系统背书。",
+      "publication_date": "2017-10-23"
+    }
+  },
+  "CDC-02": {
+    "sha256": "5e85f69b573a33da0506b94716f5254dfccf79fb576704990145b2abc4373bf7",
+    "reuse": "public_domain",
+    "scope": "收录计划交接、与本人沟通及复核计划。排除医保、药物配置和定量成效。",
+    "sections": [
+      {
+        "range": [
+          7,
+          12
+        ],
+        "topics": [
+          "家庭照护计划"
+        ]
+      },
+      {
+        "range": [
+          26,
+          28
+        ],
+        "topics": [
+          "家庭照护计划",
+          "尊严自主"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "资料由 CDC 发布，可在官网免费获取。引用不代表 CDC、HHS 或美国政府为本系统背书。",
+      "source_page_date": "2024-09-03"
+    }
+  },
+  "VA-01": {
+    "sha256": "478b2a02cb1446683319667f5ce9bcce85a11814c7b276fc5e3ce9953c175f49",
+    "reuse": "public_domain",
+    "scope": "仅收录沐浴抗拒时的环境、时间和自主权。排除图片、器具、固定饮食与行为处置。",
+    "sections": [
+      {
+        "page": 1,
+        "start": "Resistance to Bathing",
+        "end": "o Consider equipment",
+        "topics": [
+          "行为与拒绝",
+          "洗澡穿衣",
+          "尊严自主"
+        ]
+      }
+    ],
+    "metadata": {
+      "attribution": "资料来源：美国退伍军人事务部 VA Caregiver Support Program。"
+    }
+  }
+}

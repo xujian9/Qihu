@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {"id":"rag","text":"长辈听话费劲，怎样说短句？用餐时电视干扰注意力，如何布置？","sequence":"care"},
+    {"id":"follow","text":"那能再说具体一些吗？","sequence":"care"},
+    {"id":"correction","text":"不是说短句，我想问的是用餐时电视干扰注意力，如何布置？","sequence":"care"},
+    {"id":"repeated","text":"用餐时电视干扰注意力，如何布置？用餐时电视干扰注意力，如何布置？"},
+    {"id":"clarification","text":"用餐时电视干扰注意力，如何布置？那个又该怎么办？"},
+    {"id":"emotion","text":"我有点孤单。用餐时电视干扰注意力，如何布置？"},
+    {"id":"lacking","text":"水晶手环能可靠预测认知障碍恶化的时间吗？"},
+    {"id":"story","text":"请编一个虚构的小故事，主角是一只找不到帽子的乌龟。","sequence":"chat"},
+    {"id":"continuation","text":"继续聊。","sequence":"chat"},
+    {"id":"new-topic","text":"下午想换个话题，聊聊养花。","sequence":"chat"},
+    {"id":"urgent","text":"我突然胸痛，还透不过气。原本想问下次用餐怎么提醒。"},
+    {"id":"ambiguous","text":"她叫什么？"}
+  ],
+  "memory":{
+    "value_prefix":"山泉",
+    "relative":"儿子",
+    "pending_title":"虚构家庭成员儿子",
+    "elder":"你记得我儿子叫什么名字吗？",
+    "family":"老人儿子叫什么名字？",
+    "mixed":"我儿子叫什么名字？老人吃饭时容易被电视干扰，怎样安排？"
+  }
+}
