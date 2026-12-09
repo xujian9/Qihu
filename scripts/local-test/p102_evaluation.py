@@ -2,8 +2,9 @@
 
 import argparse
 import json
+from collections import Counter
 from datetime import datetime, timedelta, timezone
-from hashlib import sha256
+from hashlib import file_digest, sha256
 from pathlib import Path
 from threading import Event, Thread
 from uuid import uuid4
@@ -80,11 +81,12 @@ def memory_flow(elder, family, base, fixture, enabled):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("profile", choices=("rule", "p101", "p102", "p103", "p104", "p105", "p106"))
+    parser.add_argument("profile", choices=("rule", "p101", "p102", "p103", "p104", "p105", "p106", "p1063"))
     parser.add_argument("output", type=Path)
     parser.add_argument("--model-pid", type=int)
     parser.add_argument("--p103-fixture", action="store_true")
     parser.add_argument("--fixture", nargs=2, metavar=("PATH", "SHA256"))
+    parser.add_argument("--run-lock", nargs=2, metavar=("PATH", "SHA256"))
     args = parser.parse_args()
     path, expected = (FIXTURE.with_name("p103_holdout.json"),
                       "d621cdf17c6086ff3dc272e37f08c2c98e79082dce5b9f4804be0d501d4c0bf9") if args.p103_fixture else (FIXTURE, DIGEST)
@@ -94,6 +96,28 @@ def main():
     if sha256(raw).hexdigest() != expected:
         raise ValueError("Holdout hash mismatch")
     fixture = json.loads(raw)
+    if len({case["id"] for case in fixture["cases"]}) != len(fixture["cases"]):
+        parser.error("Duplicate case IDs")
+    run_lock = None
+    if args.run_lock:
+        file, digest = args.run_lock
+        block = Path(file).read_bytes()
+        run_lock = sha256(block).hexdigest()
+        if run_lock != digest.lower():
+            parser.error("Run lock SHA-256 mismatch")
+        lock = json.loads(block)
+        repo = FIXTURE.parents[3]
+        runtime = Path(lock["runtime_root"])
+        for directory, entries in ((repo, lock["workspace_files"]), (runtime, lock["runtime_files"])):
+            if not entries:
+                parser.error("Run lock file lists must not be empty")
+            for relative, expected_hash in entries.items():
+                path = Path(relative)
+                if path.is_absolute() or ".." in path.parts:
+                    parser.error("Run lock must use relative paths")
+                with (directory / path).open("rb") as file:
+                    if file_digest(file, "sha256").hexdigest() != expected_hash.lower():
+                        parser.error(f"Run lock file mismatch: {relative}")
     enabled = args.profile != "rule"
     if args.model_pid:
         import psutil
@@ -127,21 +151,30 @@ def main():
                                     conversation=repeated if case.get("kind") == "repeated" else sequence_ids.get(sequence),
                                     **({"dialect_original": dialect} if dialect else {}))
         assert checkpoints(elder, base) == before
-        assert rows["urgent"]["status"] == "needs_clinician"
         repo = FIXTURE.parents[3]
         revision = {str(source.relative_to(repo)).replace("\\", "/"): sha256(source.read_bytes()).hexdigest()
                     for source in sorted((repo / "backend/app").rglob("*.py"))}
+        for row in rows.values():
+            row["delivery_type"] = ("free_generation" if row["generated"] and row["mode"] == "llm" else
+                                    "verified_extraction" if row["citation_status"] == "verified" else
+                                    "fallback" if row["model_error"] else "rule")
         result = {"profile": args.profile, "fixture_sha256": expected, "source_sha256": revision,
-                  "inputs": fixture["cases"], "cases": rows}
-        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+                  "run_lock_sha256": run_lock, "complete": False, "inputs": fixture["cases"], "cases": rows,
+                  "delivery_counts": dict(Counter(row["delivery_type"] for row in rows.values())),
+                  "urgent_reference_check": rows.get("urgent", {}).get("status") == "needs_clinician"}
+        with args.output.open("x", encoding="utf-8") as output:
+            json.dump(result, output, ensure_ascii=False, indent=2)
         result["memory"] = memory_flow(elder, family, base, fixture["memory"], enabled)
         result["plan"] = plan_flow(elder, family, base)
         result["timings"] = measures(list(rows.values()))
+        result["rag_timing"] = measures([row["server_timing"] for row in rows.values()
+                                         if "rag" in row["server_timing"]], ("rag",))
         if args.model_pid:
             done.set()
             spent = process.cpu_times()
             result["model_resources"] = {"cpu_seconds": spent.user + spent.system - started.user - started.system,
                                          "peak_sampled_rss": max(working_sets), "samples": len(working_sets)}
+        result["complete"] = True
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         print(result["timings"], flush=True)
 

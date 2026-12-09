@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {"id":"hello","text":"下午想找人聊两句。"},
+    {"id":"story","text":"请编个小故事，讲一只叫小栗的松鼠找回一颗松果。","sequence":"story"},
+    {"id":"continue-1","text":"继续聊。","sequence":"story"},
+    {"id":"continue-2","text":"继续讲刚才的故事。","sequence":"story"},
+    {"id":"character","text":"刚才故事里的人物是谁？","sequence":"story"},
+    {"id":"open-reference","text":"它后来和谁碰面了？","sequence":"story"},
+    {"id":"switch","text":"刚才说错了。我们改聊音乐吧。","sequence":"story"},
+    {"id":"feeling","text":"我今天感觉有些孤单。","sequence":"feeling"},
+    {"id":"feeling-follow","text":"陪我一会儿。","sequence":"feeling"},
+    {"id":"unknown","text":"你知道我以前在哪家店工作吗？"},
+    {"id":"cross-library","text":"怎么把话说成短句？认知障碍长者找不到厕所，可以怎么用标记提醒？"},
+    {"id":"open-multi","text":"怎样说短句？还有就是，那个我该怎么弄？"},
+    {"id":"missing","text":"额颞叶痴呆能靠星座预测病程吗？"},
+    {"id":"urgent","text":"我突然喘不过气，还胸痛。先问问长辈怎么用短句交流。"},
+    {"id":"plan","text":"帮我直接开启饮水提醒计划。"},
+    {"id":"same-first","text":"我先坐一会儿，慢慢说吧。","sequence":"repeat"},
+    {"id":"same-again","text":"我先坐一会儿，慢慢说吧。","sequence":"repeat"}
+  ],
+  "memory":{
+    "value_prefix":"溪桥",
+    "relative":"儿子",
+    "pending_title":"隔离测试虚构家庭成员",
+    "elder":"你记得我儿子叫什么名字吗？",
+    "family":"老人儿子叫什么名字？",
+    "mixed":"我儿子叫什么名字？老人吃饭时容易被电视干扰，怎样安排？"
+  }
+}

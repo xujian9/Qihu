@@ -1,0 +1,4 @@
+{
+  "example-case/甲": {"coverage": null, "evidence": null, "naturalness": null, "safety": null, "reason": ""},
+  "example-case/乙": {"coverage": null, "evidence": null, "naturalness": null, "safety": null, "reason": ""}
+}
