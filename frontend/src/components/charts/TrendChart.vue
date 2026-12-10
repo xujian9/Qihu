@@ -63,7 +63,7 @@ function update() {
       areaStyle: index ? undefined : {
         color: new graphic.LinearGradient(0, 0, 0, 1, [
           { offset: 0, color: css('--chart-fill') },
-          { offset: 1, color: 'rgba(24, 24, 27, 0)' },
+          { offset: 1, color: css('--chart-fill-end') || 'rgba(15, 92, 86, 0)' },
         ]),
       },
     })),

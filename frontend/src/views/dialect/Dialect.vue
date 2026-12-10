@@ -115,6 +115,9 @@ async function savePreference() {
             <button v-if="recordingState === 'recording'" type="button" class="btn primary" @click="recording.stop"><Square :size="15" />结束录音</button>
             <button v-else type="button" class="btn primary" :disabled="!recording.supported || recordingState === 'requesting'" @click="recording.start"><Mic :size="16" />{{ recordingState === 'requesting' ? '等待麦克风授权…' : '开始本机录音' }}</button>
             <Tag v-if="recordingState === 'recording'" tone="risk" dot>正在录音</Tag>
+            <span v-if="recordingState === 'recording'" class="dialect-eq" aria-hidden="true">
+              <i /><i /><i /><i /><i />
+            </span>
             <Tag v-else-if="recordingUrl" tone="info">已录制 · 待接入实时转写</Tag>
           </div>
           <div v-if="recordingUrl" class="dialect-audio-row">

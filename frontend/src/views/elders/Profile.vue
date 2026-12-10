@@ -214,13 +214,13 @@ async function save() {
   height: 64px;
   flex: none;
   border-radius: 18px;
-  background: linear-gradient(180deg, #252529 0%, #111113 100%);
+  background: var(--accent-gradient);
   color: #ffffff;
   font-size: 26px;
   font-weight: 740;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--shadow-accent);
 }
-:root.dark .profile-avatar { background: #fafafa; color: #09090b; }
+:root.dark .profile-avatar { background: var(--accent-gradient); color: #06211f; }
 .profile-identity { display: grid; gap: 7px; min-width: 0; }
 .profile-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .profile-title-row h1 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 740; letter-spacing: -.03em; line-height: 1.15; }

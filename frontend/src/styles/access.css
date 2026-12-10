@@ -1,4 +1,4 @@
-/* Seamless Monolith Architectural Login (Obsidian 3D Art × Warm Stone Gallery) */
+/* Seamless Monolith Architectural Login (Pine-Teal × Warm Amber × Warm Stone Gallery) */
 .access-shell {
   position: relative;
   min-height: 100dvh;
@@ -6,17 +6,17 @@
   place-items: center;
   padding: clamp(16px, 3vw, 36px);
   background:
-    radial-gradient(ellipse 52% 48% at 22% 18%, rgba(255, 224, 178, 0.2), transparent 62%),
-    radial-gradient(ellipse 60% 50% at 82% 85%, rgba(255, 255, 255, 0.85), transparent 65%),
-    radial-gradient(rgba(20, 20, 22, 0.05) 1px, transparent 1px),
+    radial-gradient(ellipse 52% 48% at 18% 16%, rgba(15, 92, 86, 0.12), transparent 62%),
+    radial-gradient(ellipse 54% 48% at 84% 84%, rgba(201, 122, 43, 0.13), transparent 64%),
+    radial-gradient(rgba(18, 32, 31, 0.048) 1px, transparent 1px),
     var(--canvas);
   background-size: auto, auto, 28px 28px, auto;
 }
 :root.dark .access-shell {
   background:
-    radial-gradient(ellipse 52% 48% at 22% 18%, rgba(255, 224, 178, 0.07), transparent 62%),
-    radial-gradient(ellipse 55% 48% at 80% 85%, rgba(52, 211, 153, 0.05), transparent 65%),
-    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    radial-gradient(ellipse 52% 48% at 18% 16%, rgba(45, 212, 191, 0.1), transparent 62%),
+    radial-gradient(ellipse 54% 48% at 84% 84%, rgba(245, 176, 86, 0.08), transparent 64%),
+    radial-gradient(rgba(209, 250, 245, 0.045) 1px, transparent 1px),
     var(--canvas);
   background-size: auto, auto, 28px 28px, auto;
 }
@@ -57,15 +57,15 @@
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(30px, 3.8vw, 48px);
-  background: #0c0d10;
-  color: #fafafa;
+  background: #0a1817;
+  color: #f4faf9;
 }
 .access-story::after {
   content: "";
   position: absolute;
-  inset: 0 12% auto 12%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 224, 178, 0.5), transparent);
+  inset: 0 10% auto 10%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(45, 212, 191, 0.6), rgba(245, 194, 118, 0.65), transparent);
   z-index: 2;
   pointer-events: none;
 }
@@ -85,8 +85,9 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(10, 11, 14, 0.42) 0%, rgba(10, 11, 14, 0.04) 36%, rgba(10, 11, 14, 0.78) 100%),
-    linear-gradient(90deg, rgba(10, 11, 14, 0.7) 0%, rgba(10, 11, 14, 0.14) 58%, transparent 100%);
+    radial-gradient(ellipse 70% 50% at 15% 15%, rgba(15, 92, 86, 0.42), transparent 65%),
+    linear-gradient(180deg, rgba(8, 22, 21, 0.44) 0%, rgba(8, 22, 21, 0.08) 38%, rgba(8, 20, 19, 0.84) 100%),
+    linear-gradient(90deg, rgba(8, 20, 19, 0.72) 0%, rgba(8, 20, 19, 0.16) 60%, transparent 100%);
   pointer-events: none;
 }
 
@@ -283,18 +284,24 @@
   content: "";
   position: absolute;
   inset: 14px auto 14px 0;
-  width: 3px;
+  width: 3.5px;
   border-radius: 0 4px 4px 0;
-  background: var(--ink);
+  background: var(--accent-gradient);
   opacity: 0;
   transform: scaleY(0.5);
   transition: opacity 200ms, transform 200ms var(--ease-ui);
 }
+.access-role:nth-child(2)::before {
+  background: var(--warm-gradient);
+}
 .access-role:hover, .access-role.suggested {
   background: var(--surface);
-  border-color: var(--line-strong);
+  border-color: rgba(15, 92, 86, 0.24);
   transform: translateY(-2px);
   box-shadow: var(--shadow-hover);
+}
+.access-role:nth-child(2):hover, .access-role:nth-child(2).suggested {
+  border-color: rgba(201, 122, 43, 0.32);
 }
 .access-role:hover::before, .access-role.suggested::before {
   opacity: 1;
@@ -306,21 +313,37 @@
   width: 46px;
   height: 46px;
   border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  color: var(--ink);
+  background: var(--surface-tint);
+  border: 1px solid rgba(15, 92, 86, 0.14);
+  color: var(--accent-ink);
   transition: background 180ms, color 180ms, border-color 180ms, box-shadow 180ms;
 }
+.access-role:nth-child(2) .access-role-icon {
+  background: var(--warm-soft);
+  border-color: rgba(201, 122, 43, 0.2);
+  color: var(--warm-ink);
+}
 .access-role:hover .access-role-icon, .access-role.suggested .access-role-icon {
-  background: linear-gradient(180deg, #252529 0%, #111113 100%);
+  background: var(--accent-gradient);
   border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  box-shadow: var(--shadow-accent);
+}
+.access-role:nth-child(2):hover .access-role-icon, .access-role:nth-child(2).suggested .access-role-icon {
+  background: var(--warm-gradient);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgba(201, 122, 43, 0.42);
 }
 :root.dark .access-role:hover .access-role-icon,
 :root.dark .access-role.suggested .access-role-icon {
-  background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
-  color: #09090b;
+  background: var(--accent-gradient);
+  color: #06211f;
+}
+:root.dark .access-role:nth-child(2):hover .access-role-icon,
+:root.dark .access-role:nth-child(2).suggested .access-role-icon {
+  background: var(--warm-gradient);
+  color: #211204;
 }
 .access-role-body { display: grid; gap: 3px; min-width: 0; }
 .access-role strong { font-size: 15.5px; font-weight: 700; color: var(--ink); }
@@ -338,10 +361,18 @@
   transition: transform 180ms var(--ease-ui), background 180ms, color 180ms, border-color 180ms;
 }
 .access-role:hover .access-role-arrow {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
   transform: translateX(2px);
+}
+.access-role:nth-child(2):hover .access-role-arrow {
+  background: var(--warm);
+  border-color: var(--warm);
+  color: #ffffff;
+}
+:root.dark .access-role:hover .access-role-arrow {
+  color: #06211f;
 }
 
 .access-sep { height: 1px; background: var(--line); margin-block: 4px; }
@@ -443,16 +474,16 @@
   height: 48px;
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(180deg, #252529 0%, #111113 100%);
+  background: var(--accent-gradient);
   color: #ffffff;
   font-size: 14.5px;
   font-weight: 640;
-  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  transition: transform 160ms var(--ease-ui), filter 160ms;
+  box-shadow: var(--shadow-accent);
+  transition: transform 160ms var(--ease-ui), filter 160ms, box-shadow 160ms;
 }
 :root.dark .access-submit {
-  background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
-  color: #09090b;
+  background: var(--accent-gradient);
+  color: #06211f;
 }
 .access-submit:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
 

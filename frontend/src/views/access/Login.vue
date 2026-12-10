@@ -134,6 +134,8 @@ async function enter(selected: Role) {
             <span :class="{ 'is-lit': hoveredRole === 'family' }">家庭长期记忆</span>
             <i aria-hidden="true" />
             <span :class="{ 'is-lit': hoveredRole === 'elder' }">方言语音陪伴</span>
+            <i aria-hidden="true" />
+            <span :class="{ 'is-lit': hoveredRole === 'elder' }">3D 记忆客厅</span>
           </footer>
         </div>
       </section>

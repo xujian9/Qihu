@@ -297,20 +297,31 @@ async function markReminder(item: Reminder) {
   align-items: center;
   justify-content: space-between;
   gap: 18px 24px;
-  padding: 22px 26px;
+  padding: 24px 28px;
   margin-bottom: 18px;
   border-radius: 26px;
   background:
-    radial-gradient(ellipse 52% 95% at 0% 0%, rgba(5, 150, 105, 0.055), transparent 62%),
+    radial-gradient(ellipse 46% 95% at 0% 0%, rgba(15, 92, 86, 0.085), transparent 64%),
+    radial-gradient(ellipse 40% 85% at 100% 100%, rgba(201, 122, 43, 0.07), transparent 64%),
     var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025), 0 12px 32px -10px rgba(0, 0, 0, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(15, 92, 86, 0.12);
+  box-shadow: var(--shadow), var(--glass-highlight);
+}
+.dash-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 18% auto 18%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(15, 92, 86, 0.42), rgba(201, 122, 43, 0.4), transparent);
+  pointer-events: none;
 }
 :root.dark .dash-banner {
   background:
-    radial-gradient(ellipse 52% 95% at 0% 0%, rgba(52, 211, 153, 0.08), transparent 62%),
+    radial-gradient(ellipse 46% 95% at 0% 0%, rgba(45, 212, 191, 0.12), transparent 64%),
+    radial-gradient(ellipse 40% 85% at 100% 100%, rgba(245, 176, 86, 0.08), transparent 64%),
     var(--surface);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-color: rgba(45, 212, 191, 0.18);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .dash-banner-main { flex: 1 1 380px; min-width: 0; }
 .dash-avatar-ring {
@@ -347,10 +358,11 @@ async function markReminder(item: Reminder) {
 
 .kpi-num-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .kpi-sparkbars { display: flex; align-items: flex-end; gap: 4px; height: 32px; padding-bottom: 2px; }
-.kpi-sparkbars span { width: 5px; border-radius: 999px; background: var(--line-strong); transition: height 280ms var(--ease-ui), background 180ms; }
-.kpi-sparkbars span.is-last { background: var(--ink); }
-.kpi-alert-hot { background: linear-gradient(180deg, rgba(254, 252, 232, 0.55) 0%, transparent 100%); }
-:root.dark .kpi-alert-hot { background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, transparent 100%); }
+.kpi-sparkbars span { width: 5.5px; border-radius: 999px; background: rgba(15, 92, 86, 0.22); transition: height 280ms var(--ease-ui), background 180ms; }
+.kpi-sparkbars span.is-last { background: var(--accent-gradient); }
+:root.dark .kpi-sparkbars span { background: rgba(45, 212, 191, 0.24); }
+.kpi-alert-hot { background: linear-gradient(180deg, rgba(254, 245, 228, 0.72) 0%, transparent 100%); }
+:root.dark .kpi-alert-hot { background: linear-gradient(180deg, rgba(245, 158, 11, 0.11) 0%, transparent 100%); }
 
 .chart-summary-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 4px; }
 .chart-delta.is-up { background: var(--ok-bg); color: var(--ok-ink); }
@@ -377,7 +389,7 @@ async function markReminder(item: Reminder) {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: conic-gradient(var(--ink) 0%, var(--ink) var(--ring-pct), var(--line-strong) var(--ring-pct), var(--line-strong) 100%);
+  background: conic-gradient(var(--accent) 0%, var(--accent-mid) var(--ring-pct), var(--line-strong) var(--ring-pct), var(--line-strong) 100%);
 }
 .agenda-ring span {
   width: 36px;
