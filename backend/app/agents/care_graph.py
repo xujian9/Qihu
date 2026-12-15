@@ -53,7 +53,7 @@ from app.services.dialect_text import (
 from app.services.grounded_reply import sentences
 from app.services.intent_shadow import IntentInput, IntentLabel
 from app.services.multimodal_context import TurnInput
-from app.services.personal_memory import SENSITIVE, extract, memory_intent
+from app.services.personal_memory import OPEN_PREFERENCE_QUERY, SENSITIVE, extract, memory_intent
 
 log = logging.getLogger("uvicorn.error")
 CARE_TIMEOUT_SECONDS = 15
@@ -322,7 +322,8 @@ def memory_agent(state: State, runtime: Runtime[Tools]):
                            "insufficient": "我还没有找到相关的已确认、可访问记忆。"}[found]
             missing.append(f"第 {number} 项回忆：{explanation}" if len(parts) > 1 else explanation)
         else:
-            selected = found[:1] if len(parts) > 1 or state["role"] == "elder" else found
+            limit = 3 if OPEN_PREFERENCE_QUERY.search(query) else 1
+            selected = found[:limit] if len(parts) > 1 or state["role"] == "elder" else found
             bindings[query] = [item["id"] for item in selected]
             entries.update((item["id"], item) for item in selected)
     return {"personal": list(entries.values()), "memory_evidence": bindings, "missing": missing,

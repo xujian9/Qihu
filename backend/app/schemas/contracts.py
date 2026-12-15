@@ -10,7 +10,18 @@ Body = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Role = Literal["family", "elder", "admin"]
 Kind = Literal["饮水", "用餐", "活动", "日程"]
 Severity = Literal["信息", "关注", "优先"]
-Category = Literal["家庭成员", "生活习惯", "个人偏好", "家庭故事", "家庭信息"]
+Category = Literal[
+    "家庭成员",
+    "生活习惯",
+    "个人偏好",
+    "家庭故事",
+    "家庭信息",
+    "个人事实",
+    "生活事件",
+    "兴趣爱好",
+    "跟进事项",
+    "纠错记录",
+]
 T = TypeVar("T")
 
 

@@ -16,6 +16,7 @@ export interface PersonalRecord {
   source_excerpt?: string
   source_at?: string
   confirmed_at?: string
+  updated_at?: string
 }
 
 export interface TurnEvidence {

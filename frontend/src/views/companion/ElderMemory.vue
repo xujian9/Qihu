@@ -4,6 +4,7 @@ import { ElDialog } from 'element-plus'
 import { BookHeart } from 'lucide-vue-next'
 import { errorMessage } from '../../api'
 import { memoryDate, personal, type PersonalRecord } from '../../api/personalMemory'
+import { memoryCategories } from '../../domain/memory'
 import { useSession } from '../../stores/session'
 import { onMemoryInvalidation } from '../../composables/memoryEvents'
 
@@ -20,7 +21,25 @@ const notice = ref('')
 const edit = ref<PersonalRecord>()
 const shares = ref<{ record: PersonalRecord; people: Awaited<ReturnType<typeof personal.relatives>>; grants: Awaited<ReturnType<typeof personal.shares>> }>()
 const removal = ref<{ record: PersonalRecord; onlyRevoke: boolean }>()
-const cards = computed(() => [...pending.value, ...facts.value])
+const selectedCategory = ref('全部')
+const cards = computed(() => {
+  const all = [...pending.value, ...facts.value]
+  if (selectedCategory.value === '全部') return all
+  return all.filter((item) => item.category === selectedCategory.value)
+})
+const availableCategories = computed(() => {
+  const seen = new Set<string>(['全部'])
+  for (const item of [...pending.value, ...facts.value]) {
+    if (item.category) seen.add(item.category)
+  }
+  return Array.from(seen)
+})
+function sourceLabel(kind?: string | null): string {
+  if (kind === 'photo_story') return '照片故事'
+  if (kind === 'family_statement') return '家属提供'
+  if (kind === 'self_statement') return '本人对话'
+  return '手动记录'
+}
 let mounted = true
 onBeforeUnmount(() => { mounted = false })
 onMemoryInvalidation((online) => {
@@ -150,15 +169,31 @@ onMounted(() => { void load() })
     <p role="status" v-if="busy || notice" class="elder-notice">{{ notice || (loading ? '正在加载记忆…' : '正在处理，请稍等…') }}</p>
     <p v-if="problem" class="elder-notice" role="alert">{{ problem }} <button class="elder-secondary" :disabled="busy" @click="load()">重新加载</button></p>
     <p v-if="!busy && !cards.length && !problem" class="elder-notice">还没有记忆。在聊天里选择「请帮我记下这句话」，说一件想记住的事。</p>
+    <div v-if="availableCategories.length > 2" class="personal-actions" role="tablist" aria-label="按记忆类别筛选">
+      <button
+        v-for="cat in availableCategories"
+        :key="cat"
+        type="button"
+        class="elder-secondary"
+        :class="{ fill: selectedCategory === cat }"
+        @click="selectedCategory = cat"
+      >
+        {{ cat }}
+      </button>
+    </div>
     <article v-for="item in cards" :key="item.id" class="elder-row personal-record">
       <span class="elder-shortcut-icon"><BookHeart :size="25" /></span>
       <div>
-        <p class="personal-record-status" :class="item.status">{{ item.status === 'pending' ? '等您确认' : item.status === 'confirmed' ? '您已确认' : '已停止使用' }}</p>
+        <p class="personal-record-status" :class="item.status">
+          {{ item.status === 'pending' ? '等您确认' : item.status === 'confirmed' ? '您已确认' : '已停止使用' }}
+          · {{ item.category }}
+        </p>
         <h2>{{ item.title }}</h2>
         <p>{{ item.content }}</p>
         <details v-if="item.source_excerpt" class="personal-record-source"><summary>查看记录的原话</summary><p>{{ item.source_excerpt }}</p></details>
-        <small v-if="item.source_at">记录于 {{ memoryDate(item.source_at) }} · {{ item.source_kind === 'family_statement' ? '家属提供' : item.source_kind === 'self_statement' ? '本人陈述' : '人工记录' }}</small>
+        <small v-if="item.source_at">记录于 {{ memoryDate(item.source_at) }} · 来源：{{ sourceLabel(item.source_kind) }}</small>
         <small v-if="item.confirmed_at">确认于 {{ memoryDate(item.confirmed_at) }}</small>
+        <small v-if="item.updated_at">最后修改 {{ memoryDate(item.updated_at) }}</small>
         <div class="personal-actions">
           <button v-if="item.status === 'pending'" class="elder-secondary fill" :disabled="busy" @click="confirm(item)">确认记住</button>
           <button v-if="item.status !== 'revoked'" class="elder-secondary" :disabled="busy" @click="edit = { ...item }">更正</button>
@@ -176,6 +211,12 @@ onMounted(() => { void load() })
 
     <ElDialog v-if="edit" :model-value="true" title="更正这条记忆" class="elder-dialog" width="min(510px, calc(100% - 24px))" append-to-body @update:model-value="edit = undefined">
       <form class="personal-form" @submit.prevent="save">
+        <label>记忆标题<input v-model="edit.title" maxlength="120" required /></label>
+        <label>记忆类别
+          <select v-model="edit.category">
+            <option v-for="cat in memoryCategories" :key="cat" :value="cat">{{ cat }}</option>
+          </select>
+        </label>
         <label>记忆内容<textarea v-model="edit.content" rows="3" maxlength="500" required /></label>
         <p v-if="problem" role="alert">{{ problem }}</p>
         <button class="elder-secondary fill" :disabled="busy">保存更正</button>

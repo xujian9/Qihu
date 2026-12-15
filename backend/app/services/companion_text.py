@@ -297,6 +297,81 @@ class OpenAICompatibleText:
         finally:
             (self.queue or self.slots).release()
 
+    def generate_visual_reply(
+        self,
+        question: str,
+        visual_summary: str,
+        *,
+        history=(),
+        memory_cue: bool = False,
+        uncertain: bool = False,
+        actor_id: str = "",
+        elder_id: str = "",
+        cancelled=None,
+    ) -> ModelOutput:
+        """Generate a warm, grounded Chinese reply from real SmolVLM visual observations."""
+        if not self.permits(actor_id, elder_id):
+            raise TextModelUnavailable("disabled", attempted=False)
+        if cancelled and cancelled.is_set():
+            raise TurnCancelled()
+        prepare_started = perf_counter()
+        instruction = (
+            "你是栖护 AI 陪伴助手，正在陪老人一起看一张照片。请用温暖、自然、简短的中文回答，称呼对方为“您”。"
+            "请把【视觉观察结果】转化为自然口语化的中文来回应老人的问题（不要输出英文原文）。"
+            "严格要求：只能依据【视觉观察结果】中明确看到的内容作答；不编造画面里没有的物品、人物姓名或家庭经历；"
+            "不冒充家人或真人；不提供任何医疗诊断或用药建议。2到3句短句即可，语气亲切耐心。"
+        )
+        if uncertain:
+            instruction += (
+                "当前视觉观察结果表示画面不够清晰或细节不确定，请坦诚告诉老人哪些地方看不清，"
+                "不要瞎猜，温和邀请老人补充说说或换一张更清楚的照片。"
+            )
+        if memory_cue:
+            instruction += (
+                "老人刚刚提到了与这张照片有关的个人或家庭回忆。请先温暖真诚地回应老人的情感，"
+                "然后轻声询问老人是否愿意把这段回忆分享或记录下来，并说明只有在您主动确认后才会保存，不会自动记入长期记忆。"
+            )
+
+        messages = [{"role": "system", "content": instruction}]
+        for turn in history[-4:]:
+            messages.append({"role": "user", "content": turn["user"]})
+            messages.append({"role": "assistant", "content": turn["assistant"]})
+        user_payload = f"【视觉观察结果】\n{visual_summary or '画面细节不够清晰，未能稳定辨认。'}\n\n【老人本轮提问】\n{question}"
+        messages.append({"role": "user", "content": user_payload})
+
+        max_tokens = min(180, self.settings.llm_output_max_tokens)
+        payload = {"model": self.model, "messages": messages, "max_tokens": max_tokens}
+        if self.local:
+            payload.update(chat_template_kwargs={"enable_thinking": False}, temperature=0.2, cache_prompt=False)
+        else:
+            payload["enable_thinking"] = False
+
+        content_bytes = json.dumps(messages, ensure_ascii=False).encode()
+        input_envelope = len(content_bytes) + 128
+        if input_envelope > self.settings.llm_input_budget:
+            raise TextModelUnavailable("input_budget", attempted=False)
+        queued_at = perf_counter()
+        if self.queue:
+            self.queue.acquire(cancelled)
+        elif not self.slots.acquire(blocking=False):
+            raise TextModelUnavailable("busy", attempted=False)
+        started = perf_counter()
+        try:
+            output = asyncio.run(self._run(payload, input_envelope, cancelled, started, None))
+            output.timings = (output.timings or {}) | {
+                "prompt_prepare": (queued_at - prepare_started) * 1000,
+                "model_queue": (started - queued_at) * 1000,
+            }
+            return output
+        except TextModelUnavailable as exc:
+            log.info("companion visual llm outcome=%s http_attempted=%s", exc.reason, exc.attempted)
+            raise
+        except TurnCancelled:
+            log.info("companion visual llm outcome=cancelled")
+            raise
+        finally:
+            (self.queue or self.slots).release()
+
     async def _run(self, payload, input_envelope, cancelled, started, before_dispatch):
         task = asyncio.create_task(self._call(payload, input_envelope, started, cancelled, before_dispatch))
         try:

@@ -1033,8 +1033,8 @@ async function send() {
     <ElDialog v-if="settingsOpen" v-model="settingsOpen" title="陪伴设置" top="5vh" width="min(680px, calc(100% - 32px))" @close="closeSettings">
       <div class="companion-settings-body"><CompanionSettings elder /></div>
     </ElDialog>
-    <ElDialog v-if="mediaOpen" v-model="mediaOpen" title="图片与音色" top="5vh" width="min(680px, calc(100% - 32px))">
-      <div class="companion-settings-body"><ElderMedia embedded :family-photo-id="photoFailed ? undefined : familyPhoto?.id" :conversation-id="chat.conversation || undefined" /></div>
+    <ElDialog v-if="mediaOpen" v-model="mediaOpen" title="图片与音色" top="4vh" width="min(720px, calc(100% - 24px))" class="companion-media-dialog">
+      <div class="companion-media-body"><ElderMedia embedded :family-photo-id="photoFailed ? undefined : familyPhoto?.id" :conversation-id="chat.conversation || undefined" /></div>
     </ElDialog>
   </section>
 </template>
@@ -1226,6 +1226,14 @@ async function send() {
   color: var(--chat-ink);
 }
 .companion-settings-body { overflow-y: auto; max-height: 75dvh; padding: 6px; }
+.companion-media-body {
+  display: flex;
+  flex-direction: column;
+  height: min(82dvh, 760px);
+  max-height: min(82dvh, 760px);
+  overflow: hidden;
+  padding: 2px;
+}
 
 @media (max-width: 720px) {
   .companion-welcome-hero { grid-template-columns: 1fr; text-align: center; justify-items: center; padding: 20px 18px; }

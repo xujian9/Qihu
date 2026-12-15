@@ -7,8 +7,31 @@ import type { TurnPerception } from '../domain/perception'
 export interface ImageTurn {
   status: string
   answer: string
+  source?: string
+  model?: string
+  vision_model?: string
+  llm_model?: string
+  vision_observation?: string
+  image_id?: string
+  request_id?: string
+  error_reason?: string
+  reason?: string
+  memory_suggestion?: boolean
+  memory_saved?: boolean
+  timing?: Record<string, number>
   context?: TurnPerception
   photo_version?: string
+}
+
+export interface UploadedImageMeta {
+  source?: string
+  width: number
+  height: number
+  format: string
+  orientation: string
+  image_id?: string
+  size_bytes?: number
+  filename?: string
 }
 
 export interface PhotoSpeech {
@@ -40,9 +63,13 @@ interface PreferencesResult {
 interface Episode {
   id: string
   title: string
+  category?: string
   description: string
+  source_kind?: string
+  status?: string
   observed_at: string | null
   confirmed_at: string
+  updated_at?: string | null
   revision: number
 }
 export const experience = {
@@ -75,27 +102,59 @@ export const experience = {
       title: string; summary: string; sources: (Omit<Episode, 'description'> & { excerpt: string })[]
     }[] }>(elderPath(account) + '/memory-episodes', { params: { query }, signal })).data
   },
-  async image(account: Account, image: File, signal: AbortSignal) {
+  async image(account: Account, image: File, signal: AbortSignal, options?: { keepSession?: boolean; conversationId?: string }) {
     const form = new FormData()
     form.append('file', image)
-    return (await transport.post<{ width: number; height: number; format: string; orientation: string }>(
+    if (options?.keepSession) form.append('keep_session', 'true')
+    if (options?.conversationId) form.append('conversation_id', options.conversationId)
+    return (await transport.post<UploadedImageMeta>(
       elderPath(account) + '/companion-image', form, { signal },
     )).data
   },
-  async imageQuestion(account: Account, image: File, question: string, signal: AbortSignal, conversationId?: string, speech?: PhotoSpeech) {
+  async deleteImage(account: Account, imageId: string) {
+    await transport.delete(elderPath(account) + '/companion-image/' + encodeURIComponent(imageId))
+  },
+  async proposePhotoMemory(
+    account: Account,
+    imageId: string,
+    payload: { story: string; title?: string; category?: string },
+  ) {
+    return (await transport.post<{
+      status: string
+      image_ref: string
+      memory_saved: boolean
+      candidate: { id: string; title: string; category: string; content: string; status: string }
+    }>(
+      elderPath(account) + '/companion-image/' + encodeURIComponent(imageId) + '/propose-memory',
+      payload,
+    )).data
+  },
+  async imageQuestion(
+    account: Account,
+    image: File | { file?: File; imageId?: string },
+    question: string,
+    signal: AbortSignal,
+    conversationId?: string,
+    speech?: PhotoSpeech,
+  ) {
     const form = new FormData()
-    form.append('file', image)
+    if (image instanceof File) {
+      form.append('file', image)
+    } else {
+      if (image.imageId) form.append('image_id', image.imageId)
+      if (image.file && !image.imageId) form.append('file', image.file)
+    }
     form.append('question', question)
     if (conversationId) form.append('conversation_id', conversationId)
     if (speech) form.append('speech', JSON.stringify(speech))
     return (await transport.post<ImageTurn>(
-      elderPath(account) + '/companion-image/question', form, { signal, timeout: 26_000 },
+      elderPath(account) + '/companion-image/question', form, { signal, timeout: 60_000 },
     )).data
   },
   async observePhoto(account: Account, id: string, text: string, signal: AbortSignal, conversationId?: string, speech?: PhotoSpeech) {
     return (await transport.post<ImageTurn>(
       elderPath(account) + '/companion-media/photos/' + encodeURIComponent(id) + '/observe',
-      { text, speech }, { signal, timeout: 26_000, params: { conversation_id: conversationId } },
+      { text, speech }, { signal, timeout: 60_000, params: { conversation_id: conversationId } },
     )).data
   },
   async photoVersion(account: Account, id: string, signal: AbortSignal) {

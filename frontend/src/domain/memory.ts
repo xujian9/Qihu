@@ -1,6 +1,16 @@
 import type { Memory, MemoryCategory } from '../types'
 
-export const memoryCategories = ['家庭成员', '生活习惯', '个人偏好', '家庭故事'] as const
+export const memoryCategories = [
+  '家庭成员',
+  '生活习惯',
+  '个人偏好',
+  '家庭故事',
+  '个人事实',
+  '生活事件',
+  '兴趣爱好',
+  '跟进事项',
+  '纠错记录',
+] as const
 
 export function memoryCategory(category: MemoryCategory) {
   return category === '家庭信息' ? '家庭成员' : category

@@ -7,7 +7,18 @@ from companion_engine import CharacterSpec, Engine, MemoryDraft
 from app.models.entities import MemoryFact
 
 CHARACTER = "care-companion"
-KINDS = {"家庭成员": "relationship", "个人偏好": "preference", "生活习惯": "preference"}
+KINDS = {
+    "家庭成员": "relationship",
+    "家庭信息": "relationship",
+    "个人偏好": "preference",
+    "兴趣爱好": "preference",
+    "生活习惯": "preference",
+    "个人事实": "identity",
+    "家庭故事": "event",
+    "生活事件": "event",
+    "跟进事项": "goal",
+    "纠错记录": "boundary",
+}
 
 
 class AnimaIndex:

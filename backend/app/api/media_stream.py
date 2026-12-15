@@ -31,16 +31,8 @@ FIRST_CLAUSE = re.compile(r"^(.{4,24}?[，,、：:。！？；\n])(.*)$")
 
 
 def split_speech_segments(text: str) -> list[str]:
-    """Split text into natural clauses, keeping the very first segment short for low first-audio latency."""
-    raw = [part.strip() for part in SEGMENTS.findall(text) if part.strip()]
-    if not raw:
-        return []
-    first = raw[0]
-    if len(first) > 22 and (m := FIRST_CLAUSE.match(first)):
-        head, tail = m.group(1).strip(), m.group(2).strip()
-        if head and tail:
-            raw = [head, tail, *raw[1:]]
-    return raw
+    """Split text by sentence punctuation so each complete sentence plays smoothly without mid-sentence pauses."""
+    return [part.strip() for part in SEGMENTS.findall(text) if part.strip()]
 
 
 class ReadAloud(Input):

@@ -147,6 +147,99 @@ class LocalVision:
             raise OSError("Local vision worker response unavailable") from exc
         raise OSError("Invalid local vision output")
 
+    def predict_freeform(self, image: bytes, prompt: str, *, max_tokens: int = 72) -> str:
+        data_uri = "data:image/jpeg;base64," + b64encode(image).decode("ascii")
+        payload = {
+            "model": self.alias,
+            "temperature": 0,
+            "max_tokens": max_tokens,
+            "cache_prompt": False,
+            "messages": [{"role": "user", "content": [
+                {"type": "image_url", "image_url": {"url": data_uri}},
+                {"type": "text", "text": prompt},
+            ]}],
+        }
+        try:
+            with httpx.Client(trust_env=False, timeout=httpx.Timeout(18, connect=0.8)) as client:
+                response = client.post(self.origin + "/v1/chat/completions", json=payload)
+                response.raise_for_status()
+                body = response.json()
+            if body["model"] != self.alias or body["usage"]["completion_tokens"] <= 0:
+                raise ValueError("Unexpected model response")
+            answer = body["choices"][0]["message"]["content"]
+            if isinstance(answer, str):
+                return " ".join(answer.strip().split())
+        except (httpx.HTTPError, ValueError, TypeError, IndexError, KeyError) as exc:
+            raise OSError(f"Local vision worker response unavailable: {exc}") from exc
+        raise OSError("Invalid local vision output")
+
+    def observe_structured(self, image: bytes, question: str) -> dict:
+        """Run real SmolVLM visual observation returning structured facts for Qwen3-4B."""
+        start = perf_counter()
+        if issue := quality_issue(image):
+            obs = self.observation(start, reason=issue)
+            return {
+                "observation": obs,
+                "caption": "",
+                "aspect": "quality",
+                "aspect_answer": "",
+                "summary": "",
+            }
+        if not self.slot.acquire(blocking=False):
+            raise TimeoutError("Vision worker busy")
+        try:
+            q_lower = question.casefold()
+            caption = self.predict_freeform(
+                image,
+                "Briefly describe what is clearly visible in this photograph in 1 to 2 short factual sentences, "
+                "mentioning the main objects, their colors, and the setting. Do not guess names or private identities.",
+                max_tokens=72,
+            )
+            aspect = "overview"
+            aspect_answer = ""
+            if any(term in q_lower for term in ("颜色", "什么色", "色彩", "color", "colour")):
+                aspect = "color"
+                aspect_answer = self.predict_freeform(
+                    image,
+                    "What are the main colors clearly visible on the main subject and background of this photograph? "
+                    "Answer in one short factual sentence.",
+                    max_tokens=40,
+                )
+            elif any(term in q_lower for term in ("什么东西", "是什么", "物品", "东西", "拿的", "手里", "what is")):
+                aspect = "object"
+                aspect_answer = self.predict_freeform(
+                    image,
+                    "What is the main everyday object or subject clearly visible in this photograph? "
+                    "Answer in one short factual sentence without guessing private identities.",
+                    max_tokens=40,
+                )
+            elif any(term in q_lower for term in ("室内", "室外", "户外", "哪里", "地方", "环境", "indoors", "outdoors")):
+                aspect = "scene"
+                aspect_answer = self.predict_freeform(
+                    image,
+                    "Describe whether this photograph looks indoors or outdoors and what setting is visible. "
+                    "Answer in one short factual sentence.",
+                    max_tokens=40,
+                )
+
+            summary_parts = []
+            if caption:
+                summary_parts.append(f"画面整体观察：{caption}")
+            if aspect_answer and aspect_answer.casefold() != caption.casefold():
+                label_map = {"color": "颜色观察", "object": "主要物品观察", "scene": "场景环境观察"}
+                summary_parts.append(f"{label_map.get(aspect, '专项观察')}：{aspect_answer}")
+            summary = "\n".join(summary_parts).strip()
+            obs = self.observation(start, summary, reason=None if summary else "model_uncertain")
+            return {
+                "observation": obs,
+                "caption": caption,
+                "aspect": aspect,
+                "aspect_answer": aspect_answer,
+                "summary": summary,
+            }
+        finally:
+            self.slot.release()
+
 
 def quality_issue(data: bytes) -> str | None:
     with Image.open(BytesIO(data), formats=("JPEG",)) as image:

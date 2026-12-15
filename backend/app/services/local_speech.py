@@ -175,57 +175,6 @@ class BreezeSpeech:
             form["instruction"] = direction
         return form
 
-    async def synthesize_stream(self, text: str, language: str, slow: bool):
-        """Yield WAV chunks as soon as Breeze-TTS 2 flushes ~1.0s of PCM, cutting first-audio wait."""
-        if self.configured:
-            form = self._build_form(text, slow)
-            timeout = httpx.Timeout(self.timeout_seconds, connect=1.5)
-            yielded_any = False
-            try:
-                async with self.slots, httpx.AsyncClient(
-                    timeout=timeout, follow_redirects=False, trust_env=False, transport=self.transport
-                ) as client:
-                    for attempt in (1, 2):
-                        async with client.stream("POST", f"{self.origin}/v1/audio/speech", data=form) as resp:
-                            if resp.status_code == 409 and attempt == 1:
-                                await asyncio.sleep(0.35)
-                                continue
-                            resp.raise_for_status()
-                            sr_header = resp.headers.get("X-Sample-Rate", "24000")
-                            sample_rate = int(sr_header) if sr_header.isdigit() else 24000
-                            # First chunk ~1.0s (48 KB) for snappy start; next chunks ~2.0s for smooth flow
-                            first_target = int(sample_rate * 2 * 1.0)
-                            next_target = int(sample_rate * 2 * 2.0)
-                            buf = bytearray()
-                            total_bytes = 0
-                            async for chunk in resp.aiter_bytes():
-                                buf.extend(chunk)
-                                total_bytes += len(chunk)
-                                if total_bytes > MAX_PCM_BYTES:
-                                    raise ValueError("Breeze-TTS audio stream exceeded safety limit")
-                                target = first_target if not yielded_any else next_target
-                                if len(buf) >= target:
-                                    cut = len(buf) - (len(buf) % 2)
-                                    if cut >= 320:
-                                        yielded_any = True
-                                        yield pcm16_to_wav(bytes(buf[:cut]), sample_rate=sample_rate)
-                                        del buf[:cut]
-                            rem = len(buf) - (len(buf) % 2)
-                            if rem >= 320:
-                                yielded_any = True
-                                yield pcm16_to_wav(bytes(buf[:rem]), sample_rate=sample_rate)
-                            if yielded_any:
-                                return
-                            raise ValueError("Breeze-TTS returned empty audio")
-            except (httpx.HTTPError, OSError, ValueError, TimeoutError) as exc:
-                if yielded_any:
-                    raise OSError("Breeze-TTS stream interrupted") from exc
-                log.warning("breeze_tts stream unavailable, falling back to local speech: %s", type(exc).__name__)
-        if self.fallback and self.fallback.ready():
-            yield await self.fallback.synthesize(text, language, slow)
-            return
-        raise OSError("Local speech unavailable")
-
     async def _call_breeze(self, text: str, slow: bool) -> bytes:
         form = self._build_form(text, slow)
         timeout = httpx.Timeout(self.timeout_seconds, connect=1.5)

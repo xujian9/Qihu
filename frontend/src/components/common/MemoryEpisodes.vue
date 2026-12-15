@@ -48,20 +48,27 @@ async function refresh() {
     }
   }
 }
+function sourceText(kind?: string): string {
+  if (kind === 'photo_story') return '照片故事'
+  if (kind === 'family_statement') return '家属提交'
+  if (kind === 'self_statement') return '本人对话'
+  return '手动记录'
+}
+
 watch(() => [session.epoch, session.data] as const, refresh, { immediate: true })
 onMemoryInvalidation(() => { void refresh() })
 </script>
 
 <template>
-  <section aria-label="家庭故事与习惯">
-    <h2>家庭故事与习惯</h2>
-    <p>按记录时间排列。故事发生日期可能不同。</p>
-    <button class="btn secondary" :disabled="loading" @click="refresh">刷新故事</button>
+  <section aria-label="个人记忆时间线" class="memory-timeline-section">
+    <h2>个人记忆时间线</h2>
+    <p>按时间排列已确认的记忆，家属端仅显示老人明确授权分享的内容。</p>
+    <button class="btn secondary" :disabled="loading" @click="refresh">刷新时间线</button>
     <form class="row" @submit.prevent="refresh">
-      <input v-model="query" class="field" aria-label="查找已确认的情景" maxlength="80" placeholder="例如：公园" />
+      <input v-model="query" class="field" aria-label="查找已确认的情景" maxlength="80" placeholder="例如：粤剧、公园" />
       <button class="btn secondary" :disabled="loading">查找情景</button>
     </form>
-    <p v-if="episodes?.status === 'pending'" role="status">故事正在整理，您仍可查看下面的记录。</p>
+    <p v-if="episodes?.status === 'pending'" role="status">情景分组正在整理，您仍可查看下方时间线。</p>
     <details v-for="group in episodes?.items" :key="group.title" class="record">
       <summary>{{ group.title }} · {{ group.summary }}</summary>
       <article v-for="item in group.sources" :key="item.id">
@@ -70,12 +77,50 @@ onMemoryInvalidation(() => { void refresh() })
       </article>
     </details>
     <p v-if="error" class="inline-notice warn" role="alert">{{ error }}</p>
-    <p v-else-if="loading" role="status">正在读取已确认的故事…</p>
-    <p v-else-if="!rows.length">这里会显示当前有权查看的已确认故事和习惯。</p>
-    <article v-for="item in rows" :key="item.id" class="record">
-      <div class="record-main"><h3>{{ item.title }}</h3><p>{{ item.description }}</p>
-        <small>{{ item.observed_at ? '记录于 ' + memoryDate(item.observed_at) + ' · ' : '' }}确认于 {{ memoryDate(item.confirmed_at) }}</small>
+    <p v-else-if="loading" role="status">正在读取记忆时间线…</p>
+    <p v-else-if="!rows.length">这里会显示当前有权查看的已确认记忆。</p>
+    <article v-for="item in rows" :key="item.id" class="record timeline-item">
+      <div class="record-main">
+        <div class="timeline-head">
+          <span v-if="item.category" class="timeline-pill">{{ item.category }}</span>
+          <span class="timeline-pill muted">{{ sourceText(item.source_kind) }}</span>
+          <span class="timeline-pill status">{{ item.status === 'revoked' ? '已撤销' : '已确认' }}</span>
+        </div>
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.description }}</p>
+        <small>
+          {{ item.observed_at ? '记录于 ' + memoryDate(item.observed_at) + ' · ' : '' }}
+          确认于 {{ memoryDate(item.confirmed_at) }}
+          {{ item.updated_at ? ' · 更新于 ' + memoryDate(item.updated_at) : '' }}
+        </small>
       </div>
     </article>
   </section>
 </template>
+
+<style scoped>
+.timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.timeline-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(140, 90, 60, 0.12);
+  color: #6b4228;
+}
+.timeline-pill.muted {
+  background: rgba(120, 110, 100, 0.12);
+  color: #5b5248;
+}
+.timeline-pill.status {
+  background: rgba(45, 135, 86, 0.14);
+  color: #1f6b43;
+}
+</style>
