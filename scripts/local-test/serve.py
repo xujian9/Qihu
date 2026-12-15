@@ -11,7 +11,12 @@ def main():
     parser.add_argument("--runtime", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8024)
     parser.add_argument("--web-port", type=int, default=4324)
-    parser.add_argument("--local-text", action="store_true")
+    text_mode = parser.add_mutually_exclusive_group()
+    text_mode.add_argument("--local-text", action="store_true")
+    text_mode.add_argument("--cloud-text", action="store_true")
+    text_mode.add_argument("--local-first", action="store_true")
+    parser.add_argument("--allow-cloud-choice", action="store_true")
+    parser.add_argument("--shadow-config", type=Path)
     parser.add_argument("--no-rag-preload", action="store_true")
     args = parser.parse_args()
     backend = Path(__file__).resolve().parents[2] / "backend"
@@ -29,7 +34,15 @@ def main():
 
     from app.core.config import Settings
 
-    local_text = args.action == "api" and args.local_text
+    local_first = args.action == "api" and args.local_first
+    local_text = args.action == "api" and (args.local_text or local_first)
+    cloud_text = args.action == "api" and args.cloud_text
+    enabled_text = local_text or cloud_text
+    cloud_enabled = cloud_text or (local_first and args.allow_cloud_choice)
+    cloud_key = os.getenv("DASHSCOPE_API_KEY", "").strip() if cloud_enabled else ""
+    if cloud_enabled and not cloud_key:
+        raise ValueError("Set DASHSCOPE_API_KEY before enabling cloud text.")
+    cloud_url = "https://dashscope.aliyuncs.com/compatible-mode/v1" if cloud_enabled else ""
     settings = Settings(
         _env_file=None,
         database_url=None,
@@ -48,17 +61,20 @@ def main():
         personal_memory_dir=args.runtime / "personal-memory",
         cors_origins=[f"http://127.0.0.1:{args.web_port}"],
         companion_llm_backend="llama_cpp" if local_text else "dashscope",
-        companion_llm_base_url="http://127.0.0.1:8074/v1" if local_text else "",
-        companion_llm_model="qihu-qwen3-06b-q8" if local_text else "",
-        companion_llm_api_key="",
-        llm_enabled=local_text,
+        companion_llm_base_url=("http://127.0.0.1:8075/v1" if local_first else "http://127.0.0.1:8074/v1")
+        if local_text else cloud_url,
+        companion_llm_model=("qihu-qwen3-4b-base" if local_first else "qihu-qwen3-06b-q8")
+        if local_text else "qwen-plus" if cloud_text else "",
+        companion_llm_api_key=cloud_key if cloud_text else os.getenv("QIHU_LOCAL_CHAT_KEY", "") if local_first else "",
+        companion_local_first=local_first,
+        llm_enabled=enabled_text,
         companion_diagnostics=True,
-        llm_isolated_test=local_text,
-        llm_grounded_enabled=local_text,
+        llm_isolated_test=enabled_text,
+        llm_grounded_enabled=enabled_text,
         llm_daily_calls=60 if local_text else 10,
         llm_daily_token_budget=160000 if local_text else 30000,
         llm_output_max_tokens=256 if local_text else 320,
-        llm_timeout_seconds=12 if local_text else 10,
+        llm_timeout_seconds=20 if local_first else 12 if local_text else 10,
         vidu_video_enabled=secrets.get("QIHU_TEST_VIDU_VIDEO_ENABLED") == "1",
         vidu_api_key=secrets.get("QIHU_TEST_VIDU_API_KEY", ""),
         vidu_base_url=secrets.get("QIHU_TEST_VIDU_BASE_URL", "https://api.vidu.com"),
@@ -84,7 +100,15 @@ def main():
         push_deps = args.runtime / "p86-push-deps"
         if push_deps.is_dir():
             sys.path.append(str(push_deps))
-        app = create_app(settings)
+        managed = None
+        if args.shadow_config:
+            from p54_service import ManagedShadow, ServiceConfig
+
+            config = ServiceConfig.model_validate_json(args.shadow_config.read_bytes())
+            settings.intent_shadow_enabled = bool(config.actor_ids)
+            settings.intent_shadow_actor_ids = config.actor_ids
+            managed = ManagedShadow(config)
+        app = create_app(settings, managed_shadow=managed)
         app.state.preload_public_rag = not args.no_rag_preload
         speech = WindowsSpeech(Path(__file__).with_name("speech.ps1").resolve())
         if speech.ready():
@@ -122,7 +146,7 @@ def main():
             if set(configured) != {"elder", "family", "admin"} or not all(isinstance(value, str) for value in configured.values()):
                 raise ValueError("Invalid isolated demo aliases.")
             app.state.local_test_login_aliases = configured
-        if local_text:
+        if enabled_text and (not local_first or cloud_enabled):
             from sqlalchemy import select
 
             from app.models.entities import User
@@ -143,9 +167,21 @@ def main():
                 settings.llm_test_actor_ids = [user.id for user in actors]
                 settings.llm_test_elder_ids = [elder_ids[0].id]
             if not app.state.companion_model.configured:
-                raise RuntimeError("Isolated loopback model configuration rejected.")
-        elif app.state.companion_model.configured:
+                raise RuntimeError("Isolated text model configuration rejected.")
+        elif not enabled_text and app.state.companion_model.configured:
             raise RuntimeError("External models must stay disabled in this test environment.")
+        if local_first and cloud_enabled:
+            from pydantic import SecretStr
+
+            from app.services.companion_text import OpenAICompatibleText
+
+            cloud_settings = settings.model_copy(update={
+                "companion_local_first": False, "companion_llm_backend": "dashscope",
+                "companion_llm_model": "qwen-plus", "companion_llm_base_url": cloud_url,
+                "companion_llm_api_key": SecretStr(cloud_key), "llm_daily_calls": 10,
+                "llm_daily_token_budget": 30000, "llm_timeout_seconds": 10,
+            })
+            app.state.companion_cloud_model = OpenAICompatibleText(cloud_settings, cache=app.state.cache)
         uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
 
 

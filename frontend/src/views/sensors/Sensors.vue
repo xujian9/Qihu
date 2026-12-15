@@ -62,17 +62,17 @@ async function change() {
     <!-- 3-Column Sensor Overview Strip -->
     <section class="kpi-strip cols-3" aria-label="感知通道概览">
       <div class="kpi-cell">
-        <div class="kpi-head"><span>已开启通道</span><ShieldCheck :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>已开启通道</span><span class="kpi-icon-badge is-ok"><ShieldCheck :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="active.length" /></strong><small>/ {{ data.sensors.length }} 路</small></div>
         <div class="kpi-foot"><span>{{ mockMode ? '模拟采集授权状态' : '设备档案配置状态' }}</span></div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-head"><span>累计感知事件</span><Radio :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>累计感知事件</span><span class="kpi-icon-badge"><Radio :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="data.sensorEvents.length" /></strong><small>条</small></div>
         <div class="kpi-foot"><span>已自动关联预警与智能体流程</span></div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-head"><span>最近触发通道</span><Activity :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>最近触发通道</span><span class="kpi-icon-badge"><Activity :size="15" /></span></div>
         <div class="kpi-num"><strong class="sensor-latest-kpi">{{ latestEvent ? channelNames[latestEvent.channel] : '暂无' }}</strong></div>
         <div class="kpi-foot"><span>{{ latestEvent ? `${latestEvent.time} · ${latestEvent.title}` : '等待感知事件记录' }}</span></div>
       </div>
@@ -157,7 +157,8 @@ async function change() {
 <style scoped>
 .sensor-latest-kpi { font-size: clamp(20px, 2.2vw, 26px) !important; }
 .sensors-grid { margin-top: 0; align-items: start; }
-.sensor-card { transition: border-color 160ms, box-shadow 160ms; }
+.sensor-card { transition: border-color 180ms var(--ease-ui), box-shadow 180ms var(--ease-ui), transform 180ms var(--ease-ui); }
+.sensor-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
 .sensor-card.is-selected { border-color: var(--ink); box-shadow: var(--shadow-hover); }
 .sensor-head-copy { flex: 1; min-width: 0; }
 .sensor-desc { color: var(--muted); font-size: 12.5px; line-height: 1.5; margin-top: 10px; }

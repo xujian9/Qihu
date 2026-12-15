@@ -2,6 +2,21 @@ import { elderPath } from './care'
 import { transport } from './transport'
 import type { Account } from '../types'
 import type { ManagedRtcCredentials } from '../composables/managedVideoRtc'
+import type { TurnPerception } from '../domain/perception'
+
+export interface ImageTurn {
+  status: string
+  answer: string
+  context?: TurnPerception
+  photo_version?: string
+}
+
+export interface PhotoSpeech {
+  token: string
+  original: string
+  language: 'zh-CN' | 'zh-HK'
+  confirmed: true
+}
 
 export const moodLabels = { calm: '平静', happy: '开心', sad: '难过', worried: '担心', lonely: '孤单' } as const
 export type Mood = keyof typeof moodLabels
@@ -67,19 +82,20 @@ export const experience = {
       elderPath(account) + '/companion-image', form, { signal },
     )).data
   },
-  async imageQuestion(account: Account, image: File, question: string, signal: AbortSignal, conversationId?: string) {
+  async imageQuestion(account: Account, image: File, question: string, signal: AbortSignal, conversationId?: string, speech?: PhotoSpeech) {
     const form = new FormData()
     form.append('file', image)
     form.append('question', question)
     if (conversationId) form.append('conversation_id', conversationId)
-    return (await transport.post<{ status: string; answer: string }>(
+    if (speech) form.append('speech', JSON.stringify(speech))
+    return (await transport.post<ImageTurn>(
       elderPath(account) + '/companion-image/question', form, { signal, timeout: 26_000 },
     )).data
   },
-  async observePhoto(account: Account, id: string, text: string, signal: AbortSignal, conversationId?: string) {
-    return (await transport.post<{ status: string; answer: string; photo_version?: string }>(
+  async observePhoto(account: Account, id: string, text: string, signal: AbortSignal, conversationId?: string, speech?: PhotoSpeech) {
+    return (await transport.post<ImageTurn>(
       elderPath(account) + '/companion-media/photos/' + encodeURIComponent(id) + '/observe',
-      { text }, { signal, timeout: 26_000, params: { conversation_id: conversationId } },
+      { text, speech }, { signal, timeout: 26_000, params: { conversation_id: conversationId } },
     )).data
   },
   async photoVersion(account: Account, id: string, signal: AbortSignal) {

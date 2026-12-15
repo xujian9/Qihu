@@ -119,6 +119,11 @@ function changeCategory() {
   answer.value = undefined
 }
 
+function selectCorpus(key: KnowledgeLibrary) {
+  corpus.value = corpus.value === key ? 'all' : key
+  changeCorpus()
+}
+
 function changeCorpus() {
   category.value = ''
   if (!canSearchPolicy.value) jurisdiction.value = ''
@@ -135,18 +140,7 @@ function changeCorpus() {
       <div v-if="loadError" class="inline-notice risk" role="alert">{{ loadError }}</div>
       <div v-else-if="loading" class="inline-notice" role="status">正在加载索引清单…</div>
       <template v-else-if="status">
-        <div class="library-summary" aria-label="分类索引概览">
-          <section v-for="key in libraryKeys" :key="key" class="surface-block library-card">
-            <div class="row"><span class="icon-box"><BookOpen v-if="key === 'medical_knowledge'" :size="18" /><Database v-else :size="18" /></span><h2>{{ libraryNames[key] }}</h2><Tag :tone="status.libraries[key].ready ? 'ok' : 'warn'" dot>{{ status.libraries[key].ready ? '可检索' : '暂不可用' }}</Tag></div>
-            <dl>
-              <div><dt>文件总数</dt><dd>{{ status.libraries[key].files }}</dd></div>
-              <div><dt>已审核</dt><dd>{{ status.libraries[key].reviewed }}</dd></div>
-              <div><dt>已入库</dt><dd>{{ status.libraries[key].indexed }}</dd></div>
-              <div><dt>知识片段</dt><dd>{{ status.libraries[key].chunks }}</dd></div>
-            </dl>
-          </section>
-        </div>
-        <Panel title="检索测试与证据问答" :description="ready ? '本地 Chroma 向量检索' : '当前分类尚无可用索引。'">
+        <Panel title="检索测试与证据问答" :description="ready ? '本地 Chroma 向量检索 · 可点击下方分类卡片快速切换检索范围' : '当前分类尚无可用索引。'">
           <form class="rag-search" @submit.prevent="run('retrieve')">
             <input v-model="prompt" aria-label="检索词" class="field" placeholder="例如：阿兹海默病的不同阶段有哪些表现？" minlength="2" maxlength="360" required />
             <button class="btn primary" :disabled="searching || prompt.trim().length < 2 || !ready"><Search :size="16" />检索</button>
@@ -195,6 +189,29 @@ function changeCorpus() {
             <EmptyState v-else-if="!answer && !searchNotice" title="未找到匹配片段" />
           </template>
         </Panel>
+        <div class="library-summary" aria-label="分类索引概览">
+          <button
+            v-for="key in libraryKeys"
+            :key="key"
+            type="button"
+            class="library-card"
+            :class="{ 'is-selected': corpus === key }"
+            :aria-pressed="corpus === key"
+            @click="selectCorpus(key)"
+          >
+            <div class="library-card-head">
+              <span class="icon-box"><BookOpen v-if="key === 'medical_knowledge'" :size="18" /><Database v-else :size="18" /></span>
+              <h2>{{ libraryNames[key] }}</h2>
+              <Tag :tone="status.libraries[key].ready ? 'ok' : 'warn'" dot>{{ status.libraries[key].ready ? '可检索' : '暂不可用' }}</Tag>
+            </div>
+            <dl>
+              <div><dt>文件总数</dt><dd>{{ status.libraries[key].files }}</dd></div>
+              <div><dt>已审核</dt><dd>{{ status.libraries[key].reviewed }}</dd></div>
+              <div><dt>已入库</dt><dd>{{ status.libraries[key].indexed }}</dd></div>
+              <div><dt>知识片段</dt><dd>{{ status.libraries[key].chunks }}</dd></div>
+            </dl>
+          </button>
+        </div>
         <Panel title="资料与审核记录" description="未获批准的资料仅展示来源和审核状态。">
           <ListControls v-model:query="query" v-model:filter="filter" v-model:descending="descending" :filters="Object.values(reviews)" placeholder="搜索标题或发布机构" sortable />
           <div v-if="rows.length" class="table-scroll"><table class="data-table">
@@ -232,10 +249,31 @@ function changeCorpus() {
 
 <style scoped>
 .library-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 16px; }
-.library-card h2 { font-size: 1rem; margin: 0 auto 0 0; }
-.library-card dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; }
-.library-card dt { font-size: .8rem; }
-.library-card dd { margin: 4px 0 0; font-size: 1.2rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.library-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-soft);
+  text-align: left;
+  transition: transform 180ms var(--ease-ui), border-color 180ms var(--ease-ui), box-shadow 180ms var(--ease-ui), background 180ms var(--ease-ui);
+}
+.library-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-hover);
+}
+.library-card.is-selected {
+  border-color: var(--ink);
+  box-shadow: var(--shadow-hover);
+}
+.library-card-head { display: flex; align-items: center; gap: 10px; }
+.library-card h2 { font-size: 15.5px; font-weight: 700; margin: 0 auto 0 0; color: var(--ink); }
+.library-card dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.library-card dt { font-size: 11.5px; color: var(--muted); font-weight: 560; }
+.library-card dd { margin: 4px 0 0; font-size: 20px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .rag-reference { display: block; overflow-wrap: anywhere; }
 .source-review { display: grid; gap: 12px; margin: 0; }
 .source-review > div { display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr); gap: 12px; }

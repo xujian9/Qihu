@@ -300,7 +300,9 @@ async function confirm() {
   border-radius: 18px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
+  transition: border-color 160ms var(--ease-ui), background 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui);
 }
+.chat-feed-card:hover { border-color: var(--line-strong); background: var(--surface); box-shadow: var(--shadow-soft); }
 .chat-feed-head { display: flex; align-items: flex-start; gap: 10px; }
 .chat-feed-head .icon-box { width: 32px; height: 32px; border-radius: 10px; background: var(--surface); }
 .chat-feed-meta { flex: 1; min-width: 0; display: grid; gap: 2px; }

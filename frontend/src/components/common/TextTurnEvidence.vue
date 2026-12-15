@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { memoryDate, type TextTurn, type TurnEvidence } from '../../api/personalMemory'
 
-defineProps<{ evidence: TurnEvidence[]; labeled?: boolean; explanations?: TextTurn['professional_explanations'] }>()
+defineProps<{ evidence: TurnEvidence[]; labeled?: boolean; readerMode?: boolean; explanations?: TextTurn['professional_explanations'] }>()
 </script>
 
 <template>
@@ -28,7 +28,7 @@ defineProps<{ evidence: TurnEvidence[]; labeled?: boolean; explanations?: TextTu
           <a v-if="entry.source_url" :href="entry.source_url" target="_blank" rel="noopener noreferrer">
             {{ [entry.page ? '第 ' + entry.page + ' 页' : '', entry.locator, entry.file].filter(Boolean).join(' · ') || '原始来源' }}
           </a>
-          <small>证据编号 <span class="evidence-id">{{ entry.id }}</span></small>
+          <small v-if="!readerMode">证据编号 <span class="evidence-id">{{ entry.id }}</span></small>
           <p>{{ entry.text }}</p>
         </details>
       </template>

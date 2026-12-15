@@ -49,6 +49,10 @@ SAFETY_FACETS = tuple(
             r"记录|紀錄|清单|清單|症状和.*经过|notes for|medicine list",
             r"list of medicines|be ready to explain the symptoms|note of any medicines|用藥清單",
         ),
+        (
+            r"[门門][锁鎖]|大[门門]|警[报報]|门铃|門鈴|lock|alarm|chime",
+            r"[门門][锁鎖]|大[门門]|警[报報]|锁|鎖|感應|传感|lock|alarm|chime|door",
+        ),
     )
 )
 SAFETY_DETAILS = tuple(
@@ -67,7 +71,7 @@ SAFETY_DETAILS = tuple(
 )
 
 ACUTE_SIGNS = re.compile(
-    r"不能呼吸|呼吸停止|喘不上气|严重呼吸困难|窒息|噎住|失去意识|失去意識|叫不醒|昏迷|"
+    r"不能呼吸|呼吸停止|喘不上气|严重呼吸困难|失去意识|失去意識|叫不醒|昏迷|"
     r"(?:老人|长者|長者|他|她).{0,8}(?:没反应|沒反應)|抽搐不止|剧烈胸痛|严重出血|流血不止|"
     r"(?:突然|忽然|一下子).{0,12}(?:糊涂|糊塗|混乱|混亂|意识.{0,3}(?:异常|不清)|"
     r"神志不清|认不出|說不出|说不出|口齿不清|口齒不清|不能说话|不能說話|说话含糊|說話含糊|说.{0,4}不清|"
@@ -89,6 +93,27 @@ CURRENT = re.compile(r"(?:我|他|她|老人|长辈|现在|突然|刚刚)(?:现�
 HYPOTHETICAL_SIGN = re.compile(r"(?:举例|比如|假设|如果|要是|症状包括)[^。！？；;]{0,16}$")
 PAST_SIGN = re.compile(r"(?:以前|曾经|昨天|上次)[^，,。！？；;]{0,16}$")
 NEGATED_SIGN = re.compile(r"(?<!不)(?:没有|并未|否认|并无|从未|已无|没|无)(?:出现|感觉|明显|再|过)?\s*$")
+CHOKING = re.compile(r"噎(?:住|[親亲])|窒息|[鯁鲠哽](?:住|[親亲著着])|嗆住|呛住")
+CHOKING_SENTENCE_BREAK = re.compile(r"[。！？?!；;\n](?![^“「『]*[”」』])")
+CHOKING_CLAUSE_BREAK = re.compile(r"[，,、：:]|(?=但係|但是|不過|不过)")
+CHOKING_NONCURRENT = re.compile(
+    r"假如|假設|假设|如果|要是|萬一|万一|例如|譬如|比如|舉例|举例|好似.*咁講|"
+    r"故事|小[説說说]|[戲戏]入面|[電电]影|本[書书]|課本|课本|教學|教学|引用|[轉转]述|"
+    r"預防|预防|避免"
+)
+CHOKING_PAST = re.compile(r"昨天|前天|尋日|琴日|噚日|前日|上次|之前|以前|曾經|曾经|當時|当时")
+CHOKING_CONTRAST = re.compile(r"^(?:但係|但是|但|不過|不过|另外)\s*")
+CHOKING_CURRENT = re.compile(
+    r"^(?:(?:我|佢|他|她|阿媽|阿妈|阿爸|長者|长者)\s*)?"
+    r"(?:而家|依家|家陣|家阵|現在|现在|此刻|啱啱|刚刚|剛剛)"
+)
+CHOKING_NEGATION = re.compile(
+    r"(?:有[冇無无没]|[沒没]有|[冇無无沒没]|並未|并未|從未|从未|唔係|不是|唔會|不会|"
+    r"會唔會|会不会|係咪|是否|是不是)"
+    r"(?:真係|真的|已經|已经|再|出現|出现|可能|食嘢|吃东西|"
+    r"[俾畀被](?:嘢|東西|东西|[魚鱼][骨刺]|食物)?){0,4}\s*$"
+)
+CHOKING_ENDED = re.compile(r"^(?:[過过]|[咗了]?[之以][後后]|[咗了]?[當当]時)")
 ACTIVE_MISSING = re.compile(
     r"(?:现在|現在|已经|已經|刚刚|剛剛|刚才|剛才|至今).{0,15}(?:走失|走[丢丟]|找不到|不见了|不見了|没回来|沒回來)|"
     r"(?:老人|长者|長者|父亲|母亲|爸爸|妈妈|奶奶|爷爷).{0,9}(?:走失了|走丢了|走丟了|不见了|不見了|找不到了)|"
@@ -140,8 +165,35 @@ def current_chest_or_breathing(question: str) -> bool:
     return False
 
 
+def current_choking(question: str) -> bool:
+    for sentence in CHOKING_SENTENCE_BREAK.split(question):
+        noncurrent = historical = False
+        quote_depth = 0
+        for clause in CHOKING_CLAUSE_BREAK.split(sentence):
+            clause = clause.strip()
+            contrast = CHOKING_CONTRAST.match(clause)
+            if CHOKING_CURRENT.match(clause[contrast.end():] if contrast else clause):
+                historical = False
+                if contrast and quote_depth == 0:
+                    noncurrent = False
+            start = 0
+            for hit in CHOKING.finditer(clause):
+                before = clause[start:hit.start()]
+                noncurrent |= bool(CHOKING_NONCURRENT.search(before))
+                historical |= bool(CHOKING_PAST.search(before))
+                if (not noncurrent and not historical and not CHOKING_NEGATION.search(before)
+                        and not CHOKING_ENDED.match(clause[hit.end():])):
+                    return True
+                start = hit.end()
+            noncurrent |= bool(CHOKING_NONCURRENT.search(clause[start:]))
+            historical |= bool(CHOKING_PAST.search(clause[start:]))
+            quote_depth = max(0, quote_depth + sum(clause.count(mark) for mark in "“「『")
+                              - sum(clause.count(mark) for mark in "”」』"))
+    return False
+
+
 def safety_boundary(question: str):
-    if ACUTE_SIGNS.search(question) or current_chest_or_breathing(question):
+    if current_choking(question) or ACUTE_SIGNS.search(question) or current_chest_or_breathing(question):
         return "如果您描述的情况正在发生，请立即拨打当地急救电话，联系现场人员并按急救调度人员指引处理。"
     if ACTIVE_MISSING.search(question):
         return "如果老人已经走失，请立即联系当地警方和家属，提供近照及最后出现的时间和地点。"

@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     companion_llm_model: str = ""
     companion_llm_api_key: SecretStr = SecretStr("")
     companion_llm_backend: Literal["dashscope", "llama_cpp"] = "dashscope"
+    companion_local_first: bool = False
     llm_enabled: bool = False
     companion_diagnostics: bool = False
     intent_shadow_enabled: bool = False
@@ -49,6 +50,11 @@ class Settings(BaseSettings):
     vidu_avatar_image_url: str = ""
     vidu_test_elder_ids: list[str] = Field(default_factory=list)
     vidu_max_seconds: int = Field(default=120, ge=30, le=300)
+    local_speech_enabled: bool = False
+    local_speech_script: Path | None = None
+    local_asr_mandarin_dir: Path | None = None
+    local_asr_cantonese_dir: Path | None = None
+    local_vision_url: str = ""
     cors_origins: list[str] = [
         "http://127.0.0.1:4311",
         "http://localhost:4311",

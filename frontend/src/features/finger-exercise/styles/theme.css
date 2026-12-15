@@ -1,0 +1,148 @@
+.finger-exercise-root {
+  /* 电影级暖光东方剧场 · 适老化设计系统 (深红木磨砂 × 琥珀描金 × 玉宣白) */
+  --bg-wood-deep: #24120c;
+  --bg-wood-mid: #3a1f14;
+  --bg-paper: #faf4e8;
+  --bg-paper-warm: #f3e6cf;
+  --bg-card: rgba(24, 13, 9, 0.62);
+  --bg-card-strong: rgba(34, 19, 13, 0.8);
+
+  --ink-primary: #fff8ec;
+  --ink-secondary: rgba(255, 236, 206, 0.84);
+  --ink-muted: rgba(238, 208, 168, 0.66);
+  --ink-dark: #2c190d;
+
+  --gold-main: #e69d45;
+  --gold-bright: #ffd98e;
+  --gold-soft: rgba(244, 182, 73, 0.16);
+  --velvet-red: #b52d26;
+  --velvet-red-soft: rgba(181, 45, 38, 0.24);
+  --jade-ok: #38a169;
+  --jade-soft: rgba(56, 161, 105, 0.22);
+
+  --border-warm: rgba(255, 224, 168, 0.14);
+  --border-gold: rgba(255, 214, 136, 0.36);
+
+  --shadow-card: 0 14px 36px rgba(10, 4, 2, 0.38), inset 0 1px 0 rgba(255, 240, 210, 0.12);
+  --shadow-gold: 0 10px 24px rgba(214, 122, 34, 0.38);
+
+  --radius-xl: 22px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font-display: "Noto Serif SC", "Songti SC", "STSong", "PingFang SC", "Microsoft YaHei", serif;
+  --font-ui: "Noto Sans SC", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.finger-exercise-root * {
+  box-sizing: border-box;
+}
+
+.finger-exercise-root h1,
+.finger-exercise-root h2,
+.finger-exercise-root h3,
+.finger-exercise-root p {
+  margin: 0;
+}
+
+.finger-exercise-root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: 24px;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  background: var(--bg-wood-deep);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.finger-exercise-root button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+.finger-exercise-root button:focus-visible {
+  outline: 3px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+/* 适老化大按钮基准 (精致暖金质感 + 物理回弹) */
+.finger-exercise-root .elder-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 20px;
+  font-weight: 660;
+  letter-spacing: 0.01em;
+  transition: transform 180ms var(--ease-spring), box-shadow 180ms var(--ease-spring), filter 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.finger-exercise-root .elder-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.finger-exercise-root .elder-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.finger-exercise-root .elder-btn-primary {
+  background: linear-gradient(135deg, #f0ad4e 0%, #c86420 100%);
+  color: #fffdf8;
+  border: 1px solid rgba(255, 236, 196, 0.35);
+  box-shadow: var(--shadow-gold), inset 0 1px 0 rgba(255, 248, 224, 0.36);
+}
+
+.finger-exercise-root .elder-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 30px rgba(226, 134, 38, 0.48);
+}
+
+.finger-exercise-root .elder-btn-warm {
+  background: var(--bg-card-strong);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-warm);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 6px 18px rgba(10, 4, 2, 0.28);
+}
+
+.finger-exercise-root .elder-btn-warm:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--border-gold);
+  background: rgba(56, 31, 20, 0.88);
+}
+
+.finger-exercise-root .elder-btn-jade {
+  background: linear-gradient(135deg, #3da46c 0%, #247247 100%);
+  color: #fffdf8;
+  border: 1px solid rgba(167, 243, 208, 0.32);
+  box-shadow: 0 10px 24px rgba(46, 139, 87, 0.36);
+}
+
+.finger-exercise-root .warm-glass {
+  background: var(--bg-card);
+  border: 1px solid var(--border-warm);
+  backdrop-filter: blur(24px) saturate(1.35);
+  -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  box-shadow: var(--shadow-card);
+}
+
+.finger-exercise-root ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.finger-exercise-root ::-webkit-scrollbar-thumb {
+  background: rgba(244, 190, 92, 0.35);
+  border-radius: 999px;
+}

@@ -1,8 +1,8 @@
 from asyncio import sleep
-from typing import Literal
+from typing import Annotated, Literal
 from unicodedata import normalize
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -33,6 +33,7 @@ from app.schemas.contracts import (
     Note,
     Page,
 )
+from app.services import session_trace
 from app.services.memory_revision import REVISION, invalidate_memory_view
 from app.services.personal_memory import SENSITIVE, candidate_scope, dirty, fact_scope, lookup, public_memory, sync
 
@@ -72,7 +73,7 @@ def memory_events(elder_id: str, request: Request, db: DB, user: Actor):
 
 @router.get("/conversations", response_model=Page[ConversationRead])
 def list_conversations(elder_id: str, db: DB, user: Actor, page: PageNo = 1, size: PageSize = 20):
-    elder_access(db, user, elder_id)
+    elder_access(db, user, elder_id, serialize=True)
     query = (
         select(Conversation)
         .where(Conversation.elder_id == elder_id, Conversation.started_by == user.id)
@@ -97,6 +98,25 @@ def conversation_access(db: DB, user: Actor, elder_id: str, conversation_id: str
     if conversation.started_by != user.id:
         raise missing()
     return conversation
+
+
+@router.get("/conversations/{conversation_id}/traces")
+def conversation_traces(
+    elder_id: str, conversation_id: str, request: Request, db: DB, user: Actor,
+    cursor: Annotated[str | None, Query(pattern=session_trace.CURSOR_PATTERN)] = None,
+    size: Annotated[int, Query(ge=1, le=30)] = 10,
+):
+    elder_access(db, user, elder_id)
+    conversation_access(db, user, elder_id, conversation_id)
+    traces, next_cursor = session_trace.read(
+        request.app.state.cache, user.id, elder_id, conversation_id, cursor, size,
+    )
+    # Re-authorize the Redis snapshot under the same elder lock used by memory changes.
+    db.rollback()
+    actor = principal(request, db, request.cookies.get(COOKIE))
+    elder = elder_access(db, actor, elder_id, serialize=True)
+    conversation_access(db, actor, elder_id, conversation_id)
+    return {"items": session_trace.recheck(db, actor, elder, traces), "next_cursor": next_cursor}
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=Page[MessageRead])

@@ -9,6 +9,8 @@ interface CaptureRun {
   node?: AudioWorkletNode
   timer?: ReturnType<typeof setTimeout>
   flushTimer?: ReturnType<typeof setTimeout>
+  permission?: PermissionStatus
+  unwatchPermission?: () => void
 }
 
 export function supportsStreamAsr() {
@@ -24,9 +26,19 @@ export function useStreamAsr(events: AsrEvents, endpoint: () => string) {
   function releaseAudio() {
     const run = current
     if (run?.node) { run.node.port.close(); run.node.disconnect() }
-    for (const track of run?.stream?.getTracks() || []) track.stop()
+    run?.unwatchPermission?.()
+    for (const track of run?.stream?.getTracks() || []) {
+      track.onended = null
+      track.stop()
+    }
     if (run?.context) void run.context.close().catch(() => {})
-    if (run) { run.node = undefined; run.stream = undefined; run.context = undefined }
+    if (run) {
+      run.node = undefined
+      run.stream = undefined
+      run.context = undefined
+      run.permission = undefined
+      run.unwatchPermission = undefined
+    }
     capturing.value = canStop.value = false
     receivingAudio.value = false
   }
@@ -54,6 +66,29 @@ export function useStreamAsr(events: AsrEvents, endpoint: () => string) {
     run.flushTimer = setTimeout(() => finishCapture(run), 200)
     run.node.port.postMessage('finish')
   }
+
+  async function watchMicrophonePermission(run: CaptureRun, revoke: () => void) {
+    let permission: PermissionStatus | undefined
+    try {
+      permission = await navigator.permissions?.query({ name: 'microphone' as PermissionName })
+    } catch {
+      // Some browsers only expose permission failure through the audio track.
+      return
+    }
+    if (!permission || current !== run || !run.stream) return
+    const status = permission
+    run.permission = status
+    let previous = status.state
+    const changed = () => {
+      const state = status.state
+      if (state === 'denied' || (previous === 'granted' && state !== 'granted')) revoke()
+      previous = state
+    }
+    status.addEventListener('change', changed)
+    run.unwatchPermission = () => status.removeEventListener('change', changed)
+    changed()
+  }
+
   function start(round: number) {
     if (current) return
     roundId = round
@@ -67,6 +102,7 @@ export function useStreamAsr(events: AsrEvents, endpoint: () => string) {
       cancel()
       events.error(round, message, code)
     }
+    const revoke = () => fail('microphone-revoked', '麦克风权限已撤销。您可以重新允许后重试，或改用文字。')
     run.timer = setTimeout(() => fail('stream-timeout', '等待转写超时，请重试或改用文字。'), 32_000)
     socket.onclose = () => fail('stream-closed', '语音连接已中断。您可以重试或改用文字。')
     socket.onerror = () => fail('stream-offline', '暂时连不上语音服务，可以改用文字。')
@@ -103,9 +139,13 @@ export function useStreamAsr(events: AsrEvents, endpoint: () => string) {
             if (socket.bufferedAmount > 64000) fail('stream-backpressure', '语音连接跟不上，请重试。')
             else if (socket.readyState === WebSocket.OPEN) socket.send(data)
           }
-          stream.getTracks().forEach((track) => {
-            track.onended = () => fail('mic-ended', '麦克风权限或连接已关闭。')
-          })
+          for (const track of stream.getAudioTracks()) {
+            track.onended = () => {
+              if (run.permission?.state === 'denied') revoke()
+              else fail('mic-ended', '麦克风收音已中断。请检查连接或权限，确认后再试。')
+            }
+          }
+          void watchMicrophonePermission(run, revoke)
           await context.resume()
           if (current !== run) return
           source.connect(node)
@@ -121,7 +161,8 @@ export function useStreamAsr(events: AsrEvents, endpoint: () => string) {
                 needsClarification: message.needs_clarification === true,
                 capture: message.capture }
             : undefined
-          events.finalTranscript(round, String(message.text || ''), dialect)
+          events.finalTranscript(round, String(message.text || ''), dialect,
+            typeof message.photo_receipt === 'string' ? message.photo_receipt : undefined)
         }
       } catch (reason) {
         const denied = reason instanceof DOMException && reason.name === 'NotAllowedError'

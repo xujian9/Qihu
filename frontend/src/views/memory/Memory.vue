@@ -95,9 +95,9 @@ const timeline = computed(() => source.value.flatMap((item) =>
 ).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6))
 const citations = computed(() => data.value.chats.filter((item) => item.topic === '家庭记忆' && item.source).slice(0, 4))
 const metrics = computed(() => [
-  { label: '已核实', value: verified.value.length, icon: CheckCircle2 },
-  { label: '待核实', value: source.value.filter((item) => item.status === '待核实').length, icon: History },
-  { label: '疑似冲突条目', value: conflictCount.value, icon: ShieldAlert },
+  { label: '已核实', value: verified.value.length, icon: CheckCircle2, status: '已核实' as const },
+  { label: '待核实', value: source.value.filter((item) => item.status === '待核实').length, icon: History, status: '待核实' as const },
+  { label: '疑似冲突条目', value: conflictCount.value, icon: ShieldAlert, status: '' as const },
 ])
 const tones = { 已核实: 'ok', 待核实: 'warn', 已撤回: 'neutral' } as const
 const timelineDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -133,7 +133,18 @@ async function remove() {
       </Panel>
       <div class="memory-overview">
         <div class="memory-source"><span class="icon-box"><Brain :size="22" /></span><div><strong>家庭记忆库</strong><p>{{ mockMode ? '本机演示 · 家属确认后可用' : '展示您提交的候选和老人分享的记忆' }}</p></div></div>
-        <div v-for="item in metrics" :key="item.label" class="memory-stat"><small><component :is="item.icon" :size="15" />{{ item.label }}</small><strong>{{ item.value }}</strong></div>
+        <button
+          v-for="item in metrics"
+          :key="item.label"
+          type="button"
+          class="memory-stat"
+          :class="{ 'is-filterable': Boolean(item.status), 'is-active': Boolean(item.status) && filter === item.status }"
+          :disabled="!item.status"
+          @click="item.status && (filter = filter === item.status ? '' : item.status, page = 1)"
+        >
+          <small><component :is="item.icon" :size="15" />{{ item.label }}</small>
+          <strong>{{ item.value }}</strong>
+        </button>
       </div>
 
       <div class="dashboard-grid memory-workspace">
@@ -160,40 +171,41 @@ async function remove() {
           <Pager v-model="page" :count="count" :pages="pages" />
         </Panel>
 
-        <Panel title="记忆时间线" description="新增、更正与核实的最近记录">
-          <ol v-if="timeline.length" class="care-timeline" aria-label="记忆变更记录">
-            <li v-for="item in timeline" :key="item.key">
-              <span class="icon-box"><History :size="16" /></span>
-              <div class="timeline-copy"><small><time :datetime="item.at">{{ timelineDate.format(new Date(item.at)) }}</time> · {{ item.actor }}</small>
-                <button type="button" class="memory-card-title" @click="detail = { id: item.memoryId }">{{ item.title }}<ChevronRight :size="14" /></button></div>
-              <Tag :tone="item.action === '已核实' ? 'ok' : 'neutral'">{{ item.action }}</Tag>
-            </li>
-          </ol>
-          <ol v-else-if="citations.length" class="care-timeline" aria-label="较早的对话引用">
-            <li v-for="item in citations" :key="item.id"><span class="icon-box"><BookHeart :size="16" /></span>
-              <div class="timeline-copy"><small>{{ item.time }} · {{ item.source }}</small><strong>{{ item.question }}</strong><p>{{ item.answer }}</p></div><Tag>对话引用</Tag>
-            </li>
-          </ol>
-          <EmptyState v-else title="暂未记录变更时间" detail="新增或更正记忆后，变更会出现在这里。" />
-        </Panel>
-      </div>
+        <div class="stack">
+          <Panel title="查找共享记忆" :description="mockMode ? '演示关键词匹配' : '只能查到老人本人确认并分享给您的记忆。'">
+            <form class="row" :aria-busy="searching" @submit.prevent="searchMemory"><input v-model="term" class="field flex-1 min-w-0" aria-label="记忆关键词" placeholder="例如：女儿" maxlength="80" required /><button class="btn primary" :disabled="searching || term.trim().length < (mockMode ? 1 : 2)"><Search :size="16" />{{ searching ? '查找中' : '查找' }}</button></form>
+            <p v-if="searchError" class="inline-notice risk" role="alert">{{ searchError }}</p>
+            <p v-if="searching" class="retrieval-count" role="status">正在查找已共享的记忆…</p>
+            <p v-else-if="requested && !searchError" class="retrieval-count" role="status">“{{ requested }}” 命中 {{ mockMode ? hits.length : serverHits.length }} 条记忆</p>
+            <article v-for="item in serverHits" :key="item.id" class="record"><div class="record-main"><strong>{{ item.title }}</strong><p>{{ item.content }}</p><small v-if="item.confirmed_at">本人确认于 {{ memoryDate(item.confirmed_at) }}</small></div></article>
+            <button v-for="{ item, match } in hits" :key="item.id" type="button" class="record record-button task-choice" @click="detail = { id: item.id, match }">
+              <span class="icon-box"><BookHeart :size="17" /></span><span class="record-main"><strong>{{ item.title }}</strong><small>匹配{{ match }} · 来源 {{ item.author }}</small></span><ChevronRight :size="17" />
+            </button>
+            <EmptyState v-if="requested && !searching && !searchError && !(mockMode ? hits.length : serverHits.length)" title="没有匹配的已核实记忆" detail="可尝试更短的关键词。" />
+          </Panel>
 
-      <div class="two-col">
-        <Panel title="查找共享记忆" :description="mockMode ? '演示关键词匹配' : '只能查到老人本人确认并分享给您的记忆。'">
-          <form class="row" :aria-busy="searching" @submit.prevent="searchMemory"><input v-model="term" class="field flex-1 min-w-0" aria-label="记忆关键词" placeholder="例如：女儿" maxlength="80" required /><button class="btn primary" :disabled="searching || term.trim().length < (mockMode ? 1 : 2)"><Search :size="16" />{{ searching ? '查找中' : '查找' }}</button></form>
-          <p v-if="searchError" class="inline-notice risk" role="alert">{{ searchError }}</p>
-          <p v-if="searching" class="retrieval-count" role="status">正在查找已共享的记忆…</p>
-          <p v-else-if="requested && !searchError" class="retrieval-count" role="status">“{{ requested }}” 命中 {{ mockMode ? hits.length : serverHits.length }} 条记忆</p>
-          <article v-for="item in serverHits" :key="item.id" class="record"><div class="record-main"><strong>{{ item.title }}</strong><p>{{ item.content }}</p><small v-if="item.confirmed_at">本人确认于 {{ memoryDate(item.confirmed_at) }}</small></div></article>
-          <button v-for="{ item, match } in hits" :key="item.id" type="button" class="record record-button task-choice" @click="detail = { id: item.id, match }">
-            <span class="icon-box"><BookHeart :size="17" /></span><span class="record-main"><strong>{{ item.title }}</strong><small>匹配{{ match }} · 来源 {{ item.author }}</small></span><ChevronRight :size="17" />
-          </button>
-          <EmptyState v-if="requested && !searching && !searchError && !(mockMode ? hits.length : serverHits.length)" title="没有匹配的已核实记忆" detail="可尝试更短的关键词。" />
-        </Panel>
-        <Panel title="最近对话" description="查看陪伴回答及其标注来源">
-          <div v-for="item in data.chats.slice(0, 4)" :key="item.id" class="record"><div class="record-main"><strong>{{ item.question }}</strong><p>{{ item.answer }}</p><small>{{ item.source || item.topic }} · {{ item.time }}</small></div></div>
-          <EmptyState v-if="!data.chats.length" title="还没有对话" />
-        </Panel>
+          <Panel title="记忆时间线" description="新增、更正与核实的最近记录">
+            <ol v-if="timeline.length" class="care-timeline" aria-label="记忆变更记录">
+              <li v-for="item in timeline" :key="item.key">
+                <span class="icon-box"><History :size="16" /></span>
+                <div class="timeline-copy"><small><time :datetime="item.at">{{ timelineDate.format(new Date(item.at)) }}</time> · {{ item.actor }}</small>
+                  <button type="button" class="memory-card-title" @click="detail = { id: item.memoryId }">{{ item.title }}<ChevronRight :size="14" /></button></div>
+                <Tag :tone="item.action === '已核实' ? 'ok' : 'neutral'">{{ item.action }}</Tag>
+              </li>
+            </ol>
+            <ol v-else-if="citations.length" class="care-timeline" aria-label="较早的对话引用">
+              <li v-for="item in citations" :key="item.id"><span class="icon-box"><BookHeart :size="16" /></span>
+                <div class="timeline-copy"><small>{{ item.time }} · {{ item.source }}</small><strong>{{ item.question }}</strong><p>{{ item.answer }}</p></div><Tag>对话引用</Tag>
+              </li>
+            </ol>
+            <EmptyState v-else title="暂未记录变更时间" detail="新增或更正记忆后，变更会出现在这里。" />
+          </Panel>
+
+          <Panel title="最近对话" description="查看陪伴回答及其标注来源">
+            <div v-for="item in data.chats.slice(0, 4)" :key="item.id" class="record"><div class="record-main"><strong>{{ item.question }}</strong><p>{{ item.answer }}</p><small>{{ item.source || item.topic }} · {{ item.time }}</small></div></div>
+            <EmptyState v-if="!data.chats.length" title="还没有对话" />
+          </Panel>
+        </div>
       </div>
     </div>
 

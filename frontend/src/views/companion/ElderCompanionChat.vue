@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElDialog } from 'element-plus'
-import { ArrowDown, ArrowLeft, ArrowUp, BookHeart, BookOpen, CalendarDays, Check, ChevronDown, Keyboard, MessageCircle, Mic, Moon, Phone, ShieldAlert, Square, Sun, Video, Volume2 } from 'lucide-vue-next'
+import { ArrowDown, ArrowLeft, ArrowUp, BookHeart, BookOpen, CalendarDays, Check, ChevronDown, Keyboard, MessageCircle, Mic, Moon, Music, Phone, ShieldAlert, Square, Sun, Video, Volume2 } from 'lucide-vue-next'
 import Brand from '../../components/common/Brand.vue'
 import LiquidOrb from '../../components/common/LiquidOrb.vue'
 import SafeChatMarkdown from '../../components/common/SafeChatMarkdown.vue'
@@ -50,10 +50,14 @@ const pending = ref('')
 const error = ref('')
 const remember = ref(false)
 const modelConsent = ref(false)
-const modelAvailable = ref(false)
+const localFirst = ref(false)
+const cloudAvailable = ref(false)
 const cancelled = ref(false)
 const voiceDraft = ref(false)
 const voiceOriginal = ref<string>()
+type VoiceOrigin = Pick<SpeechOrigin, 'language' | 'source'>
+let draftVoiceOrigin: VoiceOrigin | undefined
+let realtimeVoiceOrigin: VoiceOrigin | undefined
 const dialectDraft = ref<string>()
 const dialectDraftToEdit = ref<string>()
 const preferences = ref<CompanionPreferences>()
@@ -123,6 +127,7 @@ const {
   checkPermission: checkMicPermission,
   start: startVoice, stop: stopVoice, cancel: cancelVoice,
 } = useVoiceInput((text) => {
+  draftVoiceOrigin = { language: proofLanguage(), source: 'browser' }
   voiceOriginal.value = text.slice(0, 300)
   const joined = [input.value.trim(), text].filter(Boolean).join(' ')
   input.value = joined.slice(0, 300)
@@ -136,6 +141,7 @@ const voiceButton = computed(() => ({
 })[voiceState.value])
 const micPermissionLabel = { granted: '允许', denied: '拒绝', prompt: '尚待询问', unknown: '未读取或浏览器不提供' }
 let activeRequest: AbortController | undefined
+let cancelActiveTurn: (() => Promise<void>) | undefined
 const realInput = ref(false)
 const micReference = ref('')
 let roundReference = ''
@@ -170,8 +176,9 @@ const {
   language: proofLanguage,
   stopPlayback: stopSpeaking,
   keepDraft(text, original, requiresEdit) {
+    draftVoiceOrigin = realtimeVoiceOrigin
     voiceOriginal.value = (original || text).slice(0, 300)
-    if (original) {
+    if (original && realtimeVoiceOrigin?.language === 'zh-HK') {
       input.value = text
       dialectDraft.value = original
       dialectDraftToEdit.value = requiresEdit ? text.trim() : undefined
@@ -210,12 +217,17 @@ const {
     get supported() { return selected().supported },
     capturing: computed(() => browser.capturing.value || server.capturing.value),
     canStop: computed(() => browser.canStop.value || server.canStop.value),
-    start(round) { activeProvider = selected(); activeProvider.start(round) },
+    start(round) {
+      activeProvider = selected()
+      realtimeVoiceOrigin = { language: proofLanguage(), source: activeProvider === server ? 'server' : 'browser' }
+      activeProvider.start(round)
+    },
     stop() { activeProvider?.stop() },
     cancel() { activeProvider?.cancel(); activeProvider = undefined },
   }
 })
 const realtimeSupported = computed(() => proofLanguage() === 'zh-HK' ? serverAsr.value : voiceSupported || serverAsr.value)
+const conversationReady = computed(() => realtimeOnline.value && (mockMode || session.memoryOnline))
 const deferredVoiceDraft = ref('')
 function useRecoveredDraft() {
   input.value = deferredVoiceDraft.value
@@ -248,12 +260,13 @@ const todayPage = { ...home, query: { view: 'today' } }
 const prompts = [
   { label: '我以前喜欢什么？', text: '我以前喜欢什么？', icon: BookHeart },
   { label: '和我聊聊天', text: '和我聊聊天。', icon: MessageCircle },
-  { label: '反复提问时，怎么沟通？', text: '认知障碍老人反复提问时，照护者应该如何回应？', icon: BookOpen },
+  { label: '今天星期几，几点了？', text: '今天星期几，现在几点了？', icon: BookOpen },
 ]
 const launchable = computed(() => Boolean(session.account?.elderId))
 const status = computed(() => {
   if (session.error || error.value) return '连接需要检查'
   if (mockMode) return '本机演示'
+  if (localFirst.value) return '本地陪伴'
   return '可以聊天，也可以查找照护资料'
 })
 
@@ -292,7 +305,7 @@ watch(() => [session.account, session.epoch] as const, async ([account, epoch], 
       if (current) familyPhoto.value = album.photos.find((item) => item.id === album.homepageId)
     }).catch(() => { if (current) photoFailed.value = true })
   }
-  modelAvailable.value = false
+  localFirst.value = cloudAvailable.value = false
   serverSpeech.value = false
   asrLanguages.value = []
   videoAvailable.value = false
@@ -308,7 +321,10 @@ watch(() => [session.account, session.epoch] as const, async ([account, epoch], 
     void experience.preferences(account).then((result) => { if (current) preferences.value = result.preferences }).catch(() => {})
     try {
       const state = await personal.modelStatus(account)
-      if (current) modelAvailable.value = state.enabled
+      if (current) {
+        localFirst.value = Boolean(state.local_default)
+        cloudAvailable.value = state.cloud_available ?? state.enabled
+      }
     } catch { /* evidence remains available without checking model status */ }
   }
 }, { immediate: true })
@@ -347,8 +363,11 @@ async function updateCue(remove: boolean) {
 }
 
 function stopRequest() {
-  activeRequest?.abort()
+  const request = activeRequest
+  if (!request || cancelled.value) return
   cancelled.value = true
+  if (cancelActiveTurn) void cancelActiveTurn().catch(() => request.abort())
+  else request.abort()
 }
 
 function toggleVoice() {
@@ -393,13 +412,16 @@ function stopVoiceWhenHidden() {
   if (document.hidden) { releaseVoice(); clearPhotoStory() }
 }
 
-function releaseVoice() {
-  if (realtimeActive.value) stopRealtime()
+function releaseVoice(preserveDraft = false) {
+  if (realtimeActive.value) stopRealtime(preserveDraft)
   if (voiceBusy.value) cancelVoice('已离开聊天页面，本次录音已取消。')
   stopSpeaking()
 }
 
-onMemoryInvalidation(() => { activeRequest?.abort(); releaseVoice() })
+onMemoryInvalidation(() => {
+  activeRequest?.abort()
+  releaseVoice(true)
+})
 
 function releaseCompanion() {
   releaseVoice()
@@ -490,7 +512,9 @@ function restart() {
   void nextTick(() => editor.value?.focus({ preventScroll: true }))
 }
 
-async function ask(question: string, signal: AbortSignal, saveMemory: boolean, allowModel: boolean, original?: string, spoken = false) {
+async function ask(question: string, signal: AbortSignal, saveMemory: boolean, allowModel: boolean,
+  original?: string, origin?: VoiceOrigin, onCancel?: (cancel: () => Promise<void>) => void,
+  cancelOnAbort = false) {
   const account = session.account
   const epoch = session.epoch
   if (!account?.elderId) throw new Error('请先登录并绑定老人档案。')
@@ -503,16 +527,23 @@ async function ask(question: string, signal: AbortSignal, saveMemory: boolean, a
   if (!chat.conversation) chat.setConversation(id)
   const previous = chat.messages.at(-1)
   const previousStatus = previous?.turn?.status
-  const language = proofLanguage() as SpeechOrigin['language']
-  const dialectOriginal = language === 'zh-HK' ? original : undefined
-  const speech: SpeechOrigin | undefined = spoken ? {
-    original: original || question, language, confirmed: true, source: 'unspecified',
+  const dialectOriginal = origin?.language === 'zh-HK' ? original : undefined
+  const speech: SpeechOrigin | undefined = origin ? {
+    ...origin, original: original || question, confirmed: true,
   } : undefined
-  const videoId = saveMemory || dialectOriginal || (spoken && language === 'zh-HK') ||
+  const videoId = saveMemory || origin?.language === 'zh-HK' ||
     videoReadyMs.value === undefined ? undefined : video.value?.id
+  const turnId = onCancel || cancelOnAbort ? crypto.randomUUID().replaceAll('-', '') : undefined
+  const cancel = turnId ? () => personal.cancelTurn(account, id, turnId) : undefined
+  if (cancel) onCancel?.(cancel)
+  // Retain the transport until the server releases the turn lease.
+  const transport = cancelOnAbort ? new AbortController() : undefined
+  const abort = () => { void cancel?.().catch(() => transport?.abort()) }
+  if (transport) signal.addEventListener('abort', abort, { once: true })
   const result = await personal.turn(account, id, question, saveMemory, allowModel,
     previousStatus && ['candidate_pending', 'no_candidate', 'private_content'].includes(previousStatus)
-      ? '' : previous?.question, 'companion', signal, videoId, dialectOriginal, speech)
+      ? '' : previous?.question, 'companion', transport?.signal ?? signal, videoId, dialectOriginal, speech, turnId)
+    .finally(() => signal.removeEventListener('abort', abort))
   check()
   if (!session.memoryOnline && (result.private_context || result.evidence.some(({ kind }) => kind === 'personal'))) {
     throw new Error('记忆访问需要重新核验，请稍后再试。')
@@ -538,7 +569,8 @@ async function askVoice(question: string, signal: AbortSignal, original?: string
   pending.value = question
   if (nearBottom.value) void scrollToLatest()
   try {
-    const { key, deliveredInVideo } = await ask(question, signal, false, false, original, true)
+    const { key, deliveredInVideo } = await ask(question, signal, false, false, original, realtimeVoiceOrigin,
+      undefined, true)
     await nextTick()
     signal.throwIfAborted()
     const body = log.value?.querySelector<HTMLElement>('[data-reply="' + key + '"] .chat-markdown')
@@ -547,7 +579,7 @@ async function askVoice(question: string, signal: AbortSignal, original?: string
 }
 
 function beginVoiceSession() {
-  if (mockMode || pending.value || voiceBusy.value || !launchable.value || !realtimeSupported.value) return
+  if (mockMode || !conversationReady.value || pending.value || voiceBusy.value || !launchable.value || !realtimeSupported.value) return
   const opening = !realtimeActive.value
   remember.value = modelConsent.value = false
   error.value = ''
@@ -571,6 +603,7 @@ function correctTranscript() {
   returnToTyping()
   input.value = text
   voiceOriginal.value = text
+  draftVoiceOrigin = realtimeVoiceOrigin
   voiceDraft.value = true
   remember.value = modelConsent.value = false
 }
@@ -578,7 +611,7 @@ function correctTranscript() {
 async function send() {
   const account = session.account
   const question = input.value.trim()
-  if (pending.value || voiceBusy.value || realtimeActive.value || !realtimeOnline.value || !launchable.value || !question || !account) return
+  if (pending.value || voiceBusy.value || realtimeActive.value || !conversationReady.value || !launchable.value || !question || !account) return
   if (dialectDraft.value && question === dialectDraftToEdit.value) return
   const request = new AbortController()
   const epoch = session.epoch
@@ -596,8 +629,10 @@ async function send() {
     } else {
       if (hasActiveManagedCaption()) await interruptVideoOutput()
       await ask(question, request.signal, !voiceDraft.value && remember.value,
-        !voiceDraft.value && modelAvailable.value && !remember.value && modelConsent.value,
-        voiceDraft.value ? dialectDraft.value || voiceOriginal.value : undefined, voiceDraft.value)
+        !voiceDraft.value && cloudAvailable.value && !remember.value && modelConsent.value,
+        voiceDraft.value ? dialectDraft.value || voiceOriginal.value : undefined,
+        voiceDraft.value ? draftVoiceOrigin ?? { language: proofLanguage(), source: 'unspecified' } : undefined,
+        remember.value ? undefined : (cancel) => { cancelActiveTurn = cancel })
     }
     input.value = ''
     dialectDraft.value = undefined
@@ -605,13 +640,13 @@ async function send() {
     voiceOriginal.value = undefined
     cancelVoice()
     remember.value = false
-    modelConsent.value = false
     if (mockMode) onMessageAdded()
   } catch (reason) {
-    if (!request.signal.aborted && epoch === session.epoch) error.value = errorMessage(reason)
+    if (!request.signal.aborted && !cancelled.value && epoch === session.epoch) error.value = errorMessage(reason)
   } finally {
     pending.value = ''
     activeRequest = undefined
+    cancelActiveTurn = undefined
   }
 }
 </script>
@@ -650,7 +685,7 @@ async function send() {
         <!-- Sleek Compact Glass Action Bar -->
         <div v-if="launchable" class="companion-toolbar" aria-label="陪伴快捷工具">
           <div class="companion-toolbar-group">
-            <button v-if="!mockMode && realtimeSupported" type="button" class="companion-pill primary" :disabled="Boolean(pending) || voiceBusy || realtimeActive || !realtimeOnline" aria-describedby="companion-live-note" @click="beginVoiceSession">
+            <button v-if="!mockMode && realtimeSupported" type="button" class="companion-pill primary" :disabled="Boolean(pending) || voiceBusy || realtimeActive || !conversationReady" aria-describedby="companion-live-note" @click="beginVoiceSession">
               <Mic :size="17" aria-hidden="true" /> 开始语音会话
             </button>
             <button v-if="!mockMode" v-show="!video" type="button" class="companion-pill" :disabled="videoConnecting || !videoAvailable" @click="startVideo">
@@ -662,6 +697,9 @@ async function send() {
             <button v-if="video" type="button" class="companion-pill" @click="stopVideoReply">打断视频</button>
             <RouterLink to="/elder/chat?view=today" class="companion-pill">
               <CalendarDays :size="16" aria-hidden="true" /> 今日安排<span v-if="dueCareCount" class="companion-pill-badge">{{ dueCareCount }}</span>
+            </RouterLink>
+            <RouterLink :to="{ name: 'elder-finger-exercise' }" class="companion-pill">
+              <Music :size="16" aria-hidden="true" /> 手指操游戏
             </RouterLink>
             <button type="button" class="companion-pill" @click="returnToTyping(true)">
               <Keyboard :size="16" aria-hidden="true" /> 打字
@@ -784,8 +822,11 @@ async function send() {
               </span>
               <div class="companion-bubble" :data-reply="'reply-' + message.id">
                 <SafeChatMarkdown :text="message.answer" />
-                <small v-if="message.turn?.generated">由 AI 生成{{ message.turn.citation_status ? ' · 来源已核对' : '' }}</small>
+                <small v-if="message.turn?.generated">{{ message.turn.model_source === 'local' ? '由本地 AI 生成' : message.turn.model_source === 'cloud' ? '由云端 AI 生成' : '由 AI 生成' }}{{ message.turn.citation_status ? ' · 来源已核对' : '' }}</small>
                 <small v-else-if="message.turn?.citation_status === 'verified'">由 AI 选取 · 来源已核对</small>
+                <small v-else-if="['call_limit', 'token_budget'].includes(message.turn?.model_error ?? '')">今日模型用量已满 · 栖护提示</small>
+                <small v-else-if="message.turn?.status === 'model_error'">{{ message.turn.model_attempt_source === 'local' ? '本地模型暂未返回可用回复' : message.turn.model_attempt_source === 'cloud' ? '云端模型暂未返回可用回复' : '文字模型暂未返回可用回复' }} · 栖护提示</small>
+                <small v-else-if="message.turn?.status === 'model_unavailable'">{{ message.turn.model_error === 'not_authorized' ? '文字模型未开启 · 栖护提示' : '文字模型暂不可用 · 栖护提示' }}</small>
                 <small v-else-if="message.turn && message.turn.status !== 'needs_clinician'">栖护提示{{ message.turn.evidence.length ? ' · 附核实资料' : '' }}</small>
                 <div v-if="message.turn && message.answer && !realtimeActive" class="companion-playback">
                   <button type="button" class="elder-secondary companion-listen" :disabled="voiceBusy"
@@ -800,7 +841,7 @@ async function send() {
                 </p>
                 <details v-if="message.turn?.evidence.length" class="companion-evidence">
                   <summary>查看依据 <span class="companion-evidence-count">{{ message.turn.evidence.length }}</span><ChevronDown :size="17" aria-hidden="true" /></summary>
-                  <TextTurnEvidence :evidence="message.turn.evidence" :explanations="message.turn.professional_explanations" labeled />
+                  <TextTurnEvidence :evidence="message.turn.evidence" :explanations="message.turn.professional_explanations" labeled reader-mode />
                 </details>
                 <RouterLink v-if="message.turn?.candidate" :to="memoryPage" class="elder-secondary companion-next">查看待确认的记忆</RouterLink>
                 <RouterLink v-if="['needs_clinician', 'clarify_symptoms', 'clarify_transcript', 'contact_family'].includes(message.turn?.status || '') || message.topic === '联系家人'" :to="familyPage" class="elder-secondary companion-next">
@@ -820,7 +861,7 @@ async function send() {
               </span>
               <div class="companion-bubble companion-pending-bubble">
                 <span class="companion-typing-dots" aria-hidden="true"><i /><i /><i /></span>
-                <span>{{ remember ? '正在检查这句话能否保存为记忆…' : modelConsent ? '正在查找资料并准备回复…' : '正在整理回复，请稍等…' }}</span>
+                <span>{{ remember ? '正在检查这句话能否保存为记忆…' : modelConsent ? '正在查找资料并准备回复…' : localFirst ? '正在等待本机回复，您可以停止等待。' : '正在整理回复，请稍等…' }}</span>
               </div>
             </div>
           </template>
@@ -835,7 +876,7 @@ async function send() {
         </button>
         <p v-if="error" class="companion-notice" role="alert">{{ error }} 文字已保留，可以再次发送。</p>
         <p v-if="cancelled" class="companion-notice" role="status">已停止等待回复。草稿仍在输入框。</p>
-        <button v-if="pending && !remember && !realtimeActive && activeRequest" type="button" class="elder-secondary" @click="stopRequest">停止等待</button>
+        <button v-if="pending && !remember && !realtimeActive && activeRequest && !cancelled" type="button" class="elder-secondary" @click="stopRequest">停止等待</button>
         <p v-if="speechError && !realtimeActive" class="companion-notice" role="status">{{ speechError }}</p>
         <section v-if="realtimeActive" ref="voicePanel" class="companion-live" aria-label="实时语音会话" tabindex="-1">
           <div class="companion-live-heading">
@@ -868,7 +909,7 @@ async function send() {
           <div class="companion-live-actions">
             <button v-if="realtimeCanStop && realtimeState === 'LISTENING'" type="button" class="companion-mic companion-live-start" @click="stopListening">说完了</button>
             <button v-if="['IDLE', 'SPEAKING', 'INTERRUPTED', 'ERROR'].includes(realtimeState)" type="button"
-              class="companion-mic companion-live-start" :disabled="Boolean(pending) || !realtimeOnline" @click="beginVoiceSession">
+              class="companion-mic companion-live-start" :disabled="Boolean(pending) || !conversationReady" @click="beginVoiceSession">
               <Mic :size="21" aria-hidden="true" />
               {{ realtimeState === 'SPEAKING' ? '打断并说话' : realtimeState === 'ERROR' ? '重试语音' : '继续说话' }}
             </button>
@@ -889,6 +930,7 @@ async function send() {
         </section>
         <form v-else class="companion-form" @submit.prevent="send">
           <p v-if="!realtimeOnline" class="companion-notice" role="status">网络已断开。您可以先写好文字。</p>
+          <p v-else-if="!conversationReady" class="companion-notice" role="status">正在重新核对访问权限。文字已保留，稍后可以发送。</p>
           <div v-if="deferredVoiceDraft" class="companion-notice">
             <p>另一段转写已保留。发送或清空当前草稿后可以查看。</p>
             <button type="button" class="elder-secondary" :disabled="Boolean(input.trim() || pending) || voiceBusy" @click="useRecoveredDraft">查看另一段转写</button>
@@ -923,7 +965,7 @@ async function send() {
             <textarea ref="editor" v-model="input" aria-label="输入想说的话" placeholder="今天想说些什么？可以直接打字或点左侧说话…" rows="2"
               maxlength="300" :disabled="!launchable" :readonly="Boolean(pending) || voiceBusy" @keydown.enter="onEnter" />
             <span v-if="input.length >= 220" class="companion-char-count" aria-live="polite">{{ input.length }}/300</span>
-            <button type="submit" class="companion-send" :disabled="!launchable || !input.trim() || Boolean(pending) || voiceBusy || !realtimeOnline || Boolean(dialectDraft && input.trim() === dialectDraftToEdit)">
+            <button type="submit" class="companion-send" :disabled="!launchable || !input.trim() || Boolean(pending) || voiceBusy || !conversationReady || Boolean(dialectDraft && input.trim() === dialectDraftToEdit)">
               <ArrowUp :size="21" aria-hidden="true" /> {{ pending ? '发送中' : '发送' }}
             </button>
           </div>
@@ -936,8 +978,8 @@ async function send() {
             <span v-if="remember" class="companion-option-note">可以保存的内容会等您确认。</span>
             <button v-if="chat.conversation || chat.messages.length" type="button" class="elder-text" :disabled="Boolean(pending)" @click="restart">开始新对话</button>
           </div>
-          <label v-if="!mockMode && modelAvailable && !remember && !dialectDraft" class="elder-chat-consent companion-model">
-            <input v-model="modelConsent" type="checkbox" :disabled="!launchable || Boolean(pending) || voiceBusy" /> 允许将本轮文字和获准使用的记忆交给文字模型
+          <label v-if="!mockMode && cloudAvailable && !remember && !dialectDraft" class="elder-chat-consent companion-model">
+            <input v-model="modelConsent" type="checkbox" :disabled="!launchable || Boolean(pending) || voiceBusy" /> 使用云端文字模型，同意发送本轮文字、必要上文和获准资料
           </label>
         </form>
       </div>

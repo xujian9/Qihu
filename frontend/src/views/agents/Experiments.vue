@@ -43,19 +43,18 @@ const summaries = [
   <div>
     <PageHeader title="Agent 实验评测" description="对照单 Agent 与多 Agent 的路由及任务结果。" />
     <div class="stack">
-      <div class="inline-notice sensor-notice"><Tag tone="info" dot>合成评测样例</Tag><span>路由与完成率来自 {{ evaluationCases.length }} 条预设样例，响应时间为示例值。</span></div>
       <section class="kpi-strip cols-3" aria-label="单多智能体对比概览">
         <div v-for="item in summaries" :key="item.title" class="kpi-cell">
-          <div class="kpi-head"><span>{{ item.title }}（多 Agent）</span><component :is="item.icon" :size="16" class="kpi-icon" /></div>
+          <div class="kpi-head"><span>{{ item.title }}（多 Agent）</span><span class="kpi-icon-badge"><component :is="item.icon" :size="15" /></span></div>
           <div class="kpi-num"><strong>{{ item.multi }}</strong></div>
           <div class="kpi-foot"><span>单 Agent 基线：{{ item.single }}</span></div>
         </div>
       </section>
-      <Panel title="评测数据集" description="居家陪伴与照护路由 · 合成案例">
+      <Panel title="评测数据集" description="居家陪伴与照护路由 · 合成案例 · 点击任意行选中样例">
         <template #actions><SegmentedControl v-model="mode" label="评测对照模式" :options="modes" /></template>
         <div class="component-toolbar"><select v-model="filter" class="select-sm" aria-label="筛选评测案例"><option value="all">全部案例</option><option value="route">路由不一致</option><option value="incomplete">任务未完成</option></select></div>
         <div v-if="samples.length" class="table-scroll"><table class="data-table"><thead><tr><th scope="col">编号</th><th scope="col">测试输入</th><th scope="col">预期路由</th><th scope="col">样例路由</th><th scope="col">操作</th></tr></thead><tbody>
-          <tr v-for="item in samples" :key="item.id"><td>{{ item.id }}</td><td>{{ item.question }}</td><td>{{ item.reference }}</td><td><Tag :tone="item.reference === item[mode] ? 'ok' : 'warn'">{{ item[mode] }}</Tag></td><td><button class="link-text" :aria-label="'选中样例 ' + item.id" :aria-pressed="fixture === item.id" @click="fixture = item.id">{{ fixture === item.id ? '已选中' : '选中样例' }}</button></td></tr>
+          <tr v-for="item in samples" :key="item.id" class="exp-row" :class="{ 'is-selected': fixture === item.id }" @click="fixture = item.id"><td><strong>{{ item.id }}</strong></td><td>{{ item.question }}</td><td>{{ item.reference }}</td><td><Tag :tone="item.reference === item[mode] ? 'ok' : 'warn'">{{ item[mode] }}</Tag></td><td><button type="button" class="link-text" :aria-label="'选中样例 ' + item.id" :aria-pressed="fixture === item.id" @click.stop="fixture = item.id">{{ fixture === item.id ? '已选中' : '选中样例' }}</button></td></tr>
         </tbody></table></div><EmptyState v-else title="没有符合条件的样例" />
       </Panel>
       <Panel title="多智能体工作流" class="agent-topology-panel" description="选择节点查看职责，回放后高亮所选样例的路径。">
@@ -74,6 +73,13 @@ const summaries = [
           <EmptyState v-else title="还没有回放记录" />
         </Panel>
       </div>
+      <div class="inline-notice sensor-notice"><Tag tone="info" dot>合成评测样例</Tag><span>路由与完成率来自 {{ evaluationCases.length }} 条预设样例，响应时间为示例值。</span></div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.exp-row { cursor: pointer; }
+.exp-row.is-selected td { background: var(--surface-soft); }
+.exp-row.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--ink); }
+</style>

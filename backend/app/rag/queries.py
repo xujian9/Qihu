@@ -24,6 +24,13 @@ CONCEPTS = (
     ("中期|中度|moderate|middle stage", "moderate middle stage"),
     ("晚期|重度|severe|late stage", "severe late stage"),
     ("早期|轻度|early stage|mild", "mild early stage"),
+    ("重复提问|反复问|重复同一|成日问|repetitive|repeat", "repetitive questioning repeating questions comfort reassure"),
+    ("时间定向|现实导向|时钟|日历|白天|黑夜|昼夜|年份|clock|calendar|orient", "orientation clock calendar day night routine"),
+    ("回忆|怀缅|怀旧|相片|相册|相簿|老歌|戏曲|reminisc", "reminiscence life story photo album music memories"),
+    ("拒绝|抗拒|不肯|不愿|抵触|resist|refus", "refusing care bathing dressing eating resistance"),
+    ("幻觉|妄想|被偷|我要回家|焦躁|发脾气|大喊|agitat|hallucinat|delusion|paranoi", "hallucinations delusions paranoia agitation distress go home"),
+    ("走失|迷路|游走|踱步|门锁|wandering|getting lost", "wandering getting lost door locks pacing safe walking"),
+    ("日落|黄昏|夜间|半夜|sundowning|nighttime", "sundowning evening agitation nighttime sleep"),
 )
 VOCABULARY = tuple((re.compile(pattern, re.I), term) for pattern, term in CONCEPTS)
 CLAIM = re.compile(

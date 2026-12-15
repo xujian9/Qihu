@@ -83,3 +83,45 @@ def test_emergency_rule_distinguishes_current_from_some_noncurrent_mentions():
     assert not current_chest_or_breathing("我没有胸痛，也没有呼吸困难")
     assert not current_chest_or_breathing("昨天突然胸痛，现在已经没有了。")
     assert not current_chest_or_breathing("如果我突然胸痛，呼吸困难怎么办？")
+
+
+def test_headache_acknowledgment_is_scoped_to_one_conversation(world):  # noqa: F811
+    _, provider, _, _, elder, path = world
+    first, second = new_turn(elder, path), new_turn(elder, path)
+    headache = request(elder, "POST", first, json={"text": "我今天头有点疼。", "allow_model": True}).json()
+    followup = request(elder, "POST", first, json={"text": "你知道吗？", "allow_model": True}).json()
+    isolated = request(elder, "POST", second, json={"text": "你知道吗？"}).json()
+    assert headache["status"] == followup["status"] == "clarify_symptoms"
+    assert "您刚才说头疼" in followup["answer"] and followup["answer"] != headache["answer"]
+    assert isolated["status"] == "model_unavailable"
+    assert not provider.calls
+
+
+def test_dated_recall_does_not_use_undated_or_unconfirmed_records(world):  # noqa: F811
+    _, provider, _, _, elder, path = world
+    endpoint = new_turn(elder, path)
+    candidate = propose(elder, endpoint, "我女儿叫小荷。")
+    query = {"text": "我昨天告诉过你什么？", "allow_model": True}
+    assert not request(elder, "POST", endpoint, json=query).json()["evidence"]
+    confirm(elder, path, candidate)
+    reply = request(elder, "POST", endpoint, json=query).json()
+    assert reply["mode"] == "personal" and not reply["evidence"]
+    assert not provider.calls
+
+
+def test_local_first_failure_never_falls_through_to_cloud(world, monkeypatch):  # noqa: F811
+    app, provider, _, _, elder, path = world
+    monkeypatch.setattr(app.state.settings, "companion_local_first", True)
+    monkeypatch.setattr(provider, "local", True, raising=False)
+    provider.fail = True
+
+    class CloudMustNotRun:
+        def permits(self, *_):
+            raise AssertionError("Cloud was considered without an explicit selection")
+
+    app.state.companion_cloud_model = CloudMustNotRun()
+    reply = request(elder, "POST", new_turn(elder, path), json={
+        "text": "我想听故事。", "allow_model": False,
+    }).json()
+    assert len(provider.calls) == 1
+    assert reply["status"] == "model_error" and not reply.get("generated")

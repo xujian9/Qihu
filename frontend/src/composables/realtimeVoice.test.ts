@@ -6,7 +6,7 @@ import type { AsrEvents } from './voiceInput'
 
 const answer = { text: '实际对话接口的测试替身回复。', key: 'reply-0' }
 
-function setup(slow = false) {
+function setup(slow = false, confirmAll = false) {
   const scope = effectScope()
   let events!: AsrEvents
   let playback!: PlaybackEvents
@@ -18,7 +18,7 @@ function setup(slow = false) {
   const stopPlayback = vi.fn()
   const report = vi.fn()
   const asr = { supported: true, capturing: ref(false), canStop: ref(true), start: vi.fn(), stop: vi.fn(), cancel: vi.fn() }
-  const voice = scope.run(() => useRealtimeVoice({ request, play, keepDraft, stopPlayback, report, errorMessage: String },
+  const voice = scope.run(() => useRealtimeVoice({ request, confirmAll, play, keepDraft, stopPlayback, report, errorMessage: String },
     (handlers) => { events = handlers; return asr }))!
   return { scope, voice, asr, request, play, stopPlayback, keepDraft, report,
     events: {
@@ -86,6 +86,34 @@ describe('实时语音会话', () => {
     app.voice.stop(true)
     expect(app.keepDraft.mock.calls).toEqual([['我想喝一杯水', '我想飲水']])
     expect(app.request).not.toHaveBeenCalled()
+    app.scope.stop()
+  })
+
+  it('普通话核对时切回文字保留修订稿与原始转写', () => {
+    const app = setup(false, true)
+    app.voice.start()
+    app.events.finalTranscript('怎样说短去')
+    app.voice.review.value = '怎样说短句？'
+    app.voice.stop(true)
+    expect(app.keepDraft).toHaveBeenCalledExactlyOnceWith('怎样说短句？', '怎样说短去')
+    expect(app.request).not.toHaveBeenCalled()
+    app.scope.stop()
+  })
+
+  it('普通话发送后断网会取消请求并保留修订稿', async () => {
+    const app = setup(true, true)
+    app.voice.start()
+    app.events.finalTranscript('想听京细')
+    app.voice.review.value = '想听京剧'
+    app.voice.confirm()
+    app.voice.networkLost()
+    expect(app.request.mock.calls[0][1].aborted).toBe(true)
+    expect(app.keepDraft).toHaveBeenCalledExactlyOnceWith('想听京剧', '想听京细')
+    app.voice.networkRestored()
+    app.reply()
+    await Promise.resolve()
+    expect(app.play).not.toHaveBeenCalled()
+    expect(app.request).toHaveBeenCalledTimes(1)
     app.scope.stop()
   })
 

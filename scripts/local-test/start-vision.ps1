@@ -1,3 +1,4 @@
+param([switch]$PassThru)
 $ErrorActionPreference = 'Stop'
 $visionRoot = Join-Path $env:LOCALAPPDATA 'Qihu/LocalTest/vision'
 $server = Join-Path $visionRoot 'b12774/llama-server.exe'
@@ -17,6 +18,7 @@ for ($attempt = 0; $attempt -lt 20; $attempt++) {
     if ($process.HasExited) { throw 'The isolated vision runtime exited before becoming ready.' }
     try {
         if ((Invoke-RestMethod -Uri 'http://127.0.0.1:8073/health' -TimeoutSec 1).status -eq 'ok') {
+            if ($PassThru) { return $process }
             Write-Output "Isolated vision ready on loopback. PID $($process.Id)"
             return
         }

@@ -11,7 +11,7 @@ from anyio import CancelScope
 from fastapi import APIRouter, File, Form, Query, Request, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
-from pydantic import StringConstraints
+from pydantic import StringConstraints, ValidationError
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
@@ -31,8 +31,8 @@ from app.models.entities import (
     now,
 )
 from app.repositories.ownership import PageNo, PageSize, audit, elder_access, page_of, scoped
-from app.schemas.contracts import Input, Note
-from app.services import video_session
+from app.schemas.contracts import Input, Note, PhotoQuestion, PhotoSpeech
+from app.services import session_trace, video_session
 from app.services.clock import local_day
 from app.services.companion_context import TurnContext
 from app.services.companion_preferences import (
@@ -44,10 +44,13 @@ from app.services.companion_preferences import (
     PreferenceDelegate,
     settings_for,
 )
+from app.services.dialect_asr import CANTONESE
 from app.services.dialect_metrics import FIELDS
 from app.services.episodes import summaries
 from app.services.multimodal_context import TurnInput, elapsed_ms
 from app.services.personal_memory import SENSITIVE, fact_scope
+from app.services.photo_speech import compare_colors, consume, stated_object
+from app.services.safety_escalation import record_safety_triage_event
 
 router = APIRouter(prefix="/elders/{elder_id}", tags=["个性化陪伴"])
 IMAGE_LIMIT = 4 * 1024 * 1024
@@ -478,14 +481,19 @@ def image_question(
     elder_id: str, request: Request, response: Response, db: DB, user: Actor, file: Annotated[UploadFile, File()],
     question: Annotated[str, Form(min_length=1, max_length=300)],
     conversation_id: Annotated[str | None, Form(max_length=36)] = None,
+    speech: Annotated[str | None, Form(max_length=2500)] = None,
 ):
     response.headers["Cache-Control"] = "no-store"
+    try:
+        spoken = PhotoSpeech.model_validate_json(speech) if speech is not None else None
+    except ValidationError:
+        raise Problem(422, "photo_speech_invalid", "请先核对转写，再发送图片问题。") from None
     return visual_turn(elder_id, request, db, user, question, lambda: decode_image(file, for_inference=True)[0],
-                       conversation_id=conversation_id)
+                       conversation_id=conversation_id, speech=spoken)
 
 
 @router.post("/companion-media/photos/{photo_id}/observe")
-def observe_photo(elder_id: str, photo_id: str, body: Note, request: Request, response: Response, db: DB, user: Actor,
+def observe_photo(elder_id: str, photo_id: str, body: PhotoQuestion, request: Request, response: Response, db: DB, user: Actor,
                   conversation_id: Annotated[str | None, Query(max_length=36)] = None):
     response.headers["Cache-Control"] = "no-store"
     self_access(db, user, elder_id)
@@ -506,11 +514,12 @@ def observe_photo(elder_id: str, photo_id: str, body: Note, request: Request, re
             raise Problem(409, "photo_changed", "这张照片已更新，请重新打开后再问。")
 
     result = visual_turn(elder_id, request, db, user, body.text, load, recheck_photo=recheck, photo_id=photo_id,
-                         conversation_id=conversation_id)
+                         conversation_id=conversation_id, speech=body.speech)
     return {**result, "photo_version": revision.isoformat(timespec="microseconds")}
 
 
-def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=None, photo_id=None, conversation_id=None):
+def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=None, photo_id=None, conversation_id=None,
+                speech=None):
     started = perf_counter()
     self_access(db, user, elder_id)
     if conversation_id:
@@ -518,8 +527,17 @@ def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=No
     rate_limit(request, "companion_image", 12)
     actor_id, sid = user.id, request.state.sid
     source_kind = "family_photo" if photo_id else "image_file"
+    asr = None
+    expires_at = None
+    if speech:
+        if not conversation_id or not question.strip() or len(question.strip()) > 300:
+            raise Problem(422, "photo_speech_scope", "请在当前对话核对不超过 300 字的转写，再发送图片问题。")
+        expires_at = consume(request.app.state.cache, (actor_id, sid, elder_id, conversation_id), speech)
+        asr = {"source": "server", "confirmation_origin": "client_confirmation",
+               **speech.model_dump(exclude={"token"})}
     interaction = TurnInput(getattr(request.state, "request_id", "image"), sid, actor_id, elder_id, question,
-                            conversation_id=conversation_id, modality="image_text", image_source=source_kind)
+                            conversation_id=conversation_id, modality="image_speech" if asr else "image_text",
+                            image_source=source_kind, asr=asr)
 
     def describe():
         if any(word in question.casefold() for word in ("诊断", "是否生病", "健康状态", "有没有病", "是谁", "认出", "认不认得", "叫什么", "是我女儿", "什么关系", "identify", "who is", "diagnose")):
@@ -530,8 +548,10 @@ def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=No
         content = load()
         db.rollback()
         try:
-            observation = provider.describe(content, question)
-        except (OSError, TimeoutError):
+            describe_color = getattr(provider, "describe_object_color", None)
+            subject = stated_object(question) if speech and describe_color else None
+            observation = describe_color(content, subject) if subject else provider.describe(content, question)
+        except (OSError, TimeoutError, RuntimeError, ValueError):
             return {"status": "unavailable", "answer": "图片问答暂不可用，您可以换一张照片或继续聊天。"}
         if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
             raise unauthorized()
@@ -551,11 +571,15 @@ def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=No
     def out_of_scope(*_):
         raise RuntimeError("Photo questions cannot call text or memory tools")
 
-    result = run_graph({"input": interaction, "question": question, "previous": "", "image_turn": True},
+    original = speech.original if speech and speech.language == CANTONESE else ""
+    result = run_graph({"input": interaction, "question": question, "previous": "", "image_turn": True,
+                        "dialect_original": original},
                        Tools(out_of_scope, out_of_scope, out_of_scope, out_of_scope, Event(), describe_image=describe),
                        getattr(request.state, "request_id", "image"))
     source = result.get("source", "image_question" if len(result["agent_trace"]["steps"]) > 1 else "safety")
     timing = {**result.get("timing", {}), "total_ms": elapsed_ms(started)}
+    if speech:
+        result["fusion"] = {"status": "not_processed" if source == "safety" else "not_comparable"}
     if source != "safety":
         if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
             raise unauthorized()
@@ -564,12 +588,32 @@ def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=No
             conversation_access(db, user, elder_id, conversation_id)
         if recheck_photo:
             recheck_photo()
+        if expires_at is not None and expires_at <= time() and result["status"] != "needs_clinician":
+            raise Problem(409, "photo_speech_expired", "转写在处理期间已失效。请重新说一次，或改用打字。")
         result["vision"] = {"status": result["status"], "source": source_kind,
                             "observation": result["answer"] if result["status"] in {"observed", "test_provider"} else None,
-                            "provenance": "model_inference", "model": result.get("model"), "reason": result.get("reason")}
-        result["subquestions"] = [task_record("companion", question,
-                                              "direct_answer" if result["status"] in {"observed", "test_provider"}
-                                              else "needs_clarification", "not_needed")]
+                            "model": result.get("model"), "reason": result.get("reason")}
+        vision_use = "observation"
+        if speech and result["status"] == "observed":
+            fusion = compare_colors(question, result["answer"])
+            result["fusion"]["status"] = fusion
+            if fusion == "consistent":
+                vision_use = "consistent"
+            if fusion == "conflict":
+                vision_use = "comparison"
+                result["status"] = "needs_confirmation"
+                result["answer"] = "您描述的颜色与照片中的颜色判断不一致，我还不能确定。请核对一下转写，或换一张更清楚的照片。"
+                result["vision"]["observation"] = None
+        if result["status"] != "needs_clinician":
+            vision_status = result["vision"]["status"]
+            task_status = {"observed": "direct_answer", "test_provider": "test_output",
+                           "unavailable": "fallback"}.get(vision_status, "needs_clarification")
+            if result["status"] == "needs_confirmation":
+                task_status = "needs_clarification"
+            task = task_record("companion", question, task_status, "not_needed")
+            result["subquestions"] = [task]
+            if vision_status == "observed":
+                result["_vision_task_uses"] = {task["id"]: vision_use}
         if photo_id and result["status"] in {"observed", "test_provider", "uncertain", "unavailable"}:
             began = perf_counter()
             facts = visible_photo_facts(db, user, elder_id, photo_id)
@@ -582,8 +626,12 @@ def visual_turn(elder_id, request, db, user, question, load, *, recheck_photo=No
             result["subquestions"].append(task_record("memory", question, "direct_answer" if facts else "insufficient_evidence",
                                                       "complete", [fact["id"] for fact in facts]))
     timing["total_ms"] = elapsed_ms(started)
+    result["context"] = interaction.public(result, timing)
+    if result.get("status") == "needs_clinician":
+        record_safety_triage_event(db, elder_id, actor_id, "image", request.state.request_id)
+    session_trace.record(request, db, actor_id, elder_id, conversation_id, result)
     return {"status": result["status"], "answer": result["answer"], "source": source,
-            "model": result.get("model"), "timing": timing, "context": interaction.public(result, timing),
+            "model": result.get("model"), "timing": timing, "context": result["context"],
             **({"reason": result["reason"]} if result.get("reason") else {})}
 
 

@@ -4,6 +4,8 @@ import { photoIntroduction } from '../domain/familyPhoto'
 import { accounts } from '../mocks/seed'
 import type { FamilyPhotoDraft } from '../types/album'
 
+vi.hoisted(() => vi.stubEnv('VITE_API_MODE', 'mock'))
+
 const draft: FamilyPhotoDraft = {
   title: '家中合照', confirmed: false, takenOn: '2023-04-16',
   imageUrl: 'data:image/jpeg;base64,/9j/2Q==',
@@ -12,10 +14,9 @@ const draft: FamilyPhotoDraft = {
 
 beforeEach(() => {
   const entries = new Map<string, string>()
-  vi.stubEnv('VITE_API_MODE', 'mock')
   vi.stubGlobal('localStorage', { getItem: (key: string) => entries.get(key) ?? null, setItem: (key: string, value: string) => entries.set(key, value) })
 })
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+afterEach(() => { vi.unstubAllGlobals() })
 
 describe('family album mock', () => {
   it('keeps draft photos out of the elder homepage and narration until confirmed and selected', () => {

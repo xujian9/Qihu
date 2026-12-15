@@ -195,6 +195,30 @@ def workspace(db: Session, user: User, elder: Elder | None):
         todayConversations=0,
     )
     if elder is None:
+        if user.role == "admin":
+            role_labels = {"elder": "老人", "family": "家属", "admin": "管理员"}
+            view["users"] = [
+                {
+                    "id": item.id,
+                    "name": item.display_name or item.username,
+                    "role": role_labels.get(item.role, item.role),
+                    "enabled": item.enabled,
+                }
+                for item in db.scalars(select(User).order_by(User.created_at.desc(), User.id).limit(100))
+            ]
+            actors = {u.id: (u.display_name or u.username) for u in db.scalars(select(User))}
+            view["audit"] = [
+                {
+                    "id": entry.id,
+                    "actor": actors.get(entry.actor_id, "系统") if entry.actor_id else "系统",
+                    "action": entry.action,
+                    "target": entry.resource_id or "系统",
+                    "at": local_stamp(entry.created_at),
+                }
+                for entry in db.scalars(
+                    select(AuditLog).where(AuditLog.elder_id.is_(None)).order_by(AuditLog.created_at.desc(), AuditLog.id).limit(50)
+                )
+            ]
         return view
     # Imported here to keep the compatibility projection separate from the REST router.
     from app.api.care import reminders_with_completion

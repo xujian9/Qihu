@@ -84,17 +84,17 @@ async function remove() {
     <!-- 3-Column KPI Summary Strip -->
     <section class="kpi-strip cols-3" aria-label="今日提醒概览">
       <div class="kpi-cell">
-        <div class="kpi-head"><span>今日安排总数</span><CalendarDays :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>今日安排总数</span><span class="kpi-icon-badge"><CalendarDays :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="source.length" /></strong><small>项</small></div>
         <div class="kpi-foot"><span>已同步至老人端首页</span></div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-head"><span>待完成事项</span><Clock3 :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>待完成事项</span><span class="kpi-icon-badge" :class="pendingCount ? 'is-warn' : 'is-ok'"><Clock3 :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="pendingCount" /></strong><small>项</small></div>
         <div class="kpi-foot"><span :class="{ 'is-warn': pendingCount > 0 }">{{ pendingCount ? '按时间顺序提醒老人' : '今日事项已全部完成' }}</span></div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-head"><span>今日完成率</span><CheckCircle2 :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>今日完成率</span><span class="kpi-icon-badge is-ok"><CheckCircle2 :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="completionRate" /></strong><small>%（{{ completedCount }}/{{ source.length }}）</small></div>
         <ProgressTrack label="今日提醒完成率" :value="completionRate" :max="100" />
       </div>
@@ -246,7 +246,7 @@ async function remove() {
   border: 1px solid var(--line);
   transition: border-color 160ms, background 160ms, opacity 160ms;
 }
-.reminder-card:hover { border-color: var(--line-strong); background: var(--surface); }
+.reminder-card:hover { border-color: var(--line-strong); background: var(--surface); box-shadow: var(--shadow-soft); }
 .reminder-card.is-done { opacity: .76; }
 .reminder-card.is-done .reminder-body strong { text-decoration: line-through; color: var(--muted); }
 

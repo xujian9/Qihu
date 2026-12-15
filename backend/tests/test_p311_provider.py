@@ -8,9 +8,32 @@ import pytest
 
 from app.core.config import Settings
 from app.rag.query_work import TurnCancelled
-from app.services.companion_quality import boundary_reply, unsupported_companionship, unsupported_details
-from app.services.companion_routing import route
+from app.services.companion_fallback import companionship_reply, unavailable_companionship
+from app.services.companion_quality import (
+    boundary_reply,
+    delivers_story,
+    dialogue_story_mode,
+    respectful_address,
+    unsupported_companionship,
+    unsupported_details,
+)
+from app.services.companion_routing import COMPANION_CONTINUATION, route
 from app.services.companion_text import OpenAICompatibleText, TextModelUnavailable
+
+
+def test_short_story_turns_continue_only_with_story_context():
+    delivered = {"user": "说个童话", "assistant": "从前，小猫遇见了月亮。", "story": "delivered"}
+    pending = delivered | {"assistant": "", "story": "pending"}
+    ordinary = {"user": "我今天很高兴", "assistant": "愿意听您说说。", "story": ""}
+    assert dialogue_story_mode("你随便说一个", [delivered]) == "start"
+    assert dialogue_story_mode("可以", [delivered]) == "continue"
+    assert dialogue_story_mode("可以", [pending]) == "start"
+    assert dialogue_story_mode("然后呢", [ordinary]) == ""
+    assert not delivers_story("我可以为您讲一个关于星星的童话。", continuation=False)
+    assert delivers_story(
+        "从前，一只小猫在屋檐下躲雨。它遇见一只折了翅膀的小鸟，便把干草送过去。最后雨停了，小鸟也找到了回家的路。",
+        continuation=False,
+    )
 
 
 def provider(handler, **settings):
@@ -77,6 +100,85 @@ def test_model_defaults_allowlist_and_quotas():
     with pytest.raises(TextModelUnavailable, match="input_budget"):
         generate(provider(handler, llm_input_budget=256))
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize(("question", "instruction"), [
+    ("我想听故事", "第三人称原创童话"),
+    ("你能给我分享一首歌吗", "不引用已有歌曲歌词"),
+])
+def test_creative_companionship_uses_plain_text_and_keeps_quota(question, instruction):
+    requests = []
+
+    def handler(request):
+        requests.append(json.loads(request.content))
+        return reply()
+
+    model = provider(handler, llm_daily_calls=1)
+    assert model.generate(question, actor_id="test-person", elder_id="test-elder").answer == "早上好。"
+    assert instruction in requests[0]["messages"][0]["content"]
+    assert "response_format" not in requests[0]
+    with pytest.raises(TextModelUnavailable, match="call_limit") as blocked:
+        model.generate(question, actor_id="test-person", elder_id="test-elder")
+    assert not blocked.value.attempted and len(requests) == 1
+    assert unavailable_companionship(question, "call_limit") != unavailable_companionship(question, "timeout")
+
+
+def test_provider_discriminates_truncation():
+    model = provider(lambda _: httpx.Response(200, json={
+        "choices": [{"finish_reason": "length", "message": {"content": "没有讲完的故事"}}],
+    }))
+    with pytest.raises(TextModelUnavailable, match="response_truncated") as error:
+        generate(model)
+    assert error.value.attempted
+
+
+@pytest.mark.parametrize("question", [
+    "可以给我讲一个故事吗", "能不能给我讲个童话？", "我想听一个小故事。",
+    "能推荐一本关于园艺的故事书吗？", "您喜欢听歌吗？", "这个游戏的名字是什么？",
+])
+def test_general_questions_never_inherit_a_personal_story_lookup(question):
+    care, memory, followup = route(question, "companion", "你记得我女儿叫什么名字吗？")
+    assert (care, memory, followup) == ("", "", False)
+
+
+def test_creative_and_grounded_clauses_keep_their_own_routes():
+    assert route("您能说说我以前的故事吗？", "companion")[1]
+    care, memory, _ = route(
+        "请编一个养老院里的虚构故事。另外认知障碍老人反复提问怎么处理？", "companion",
+    )
+    assert care == "认知障碍老人反复提问怎么处理" and not memory
+
+
+def test_local_first_does_not_reserve_paid_budget_or_send_cloud_requests():
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        assert request.url.host == "127.0.0.1" and request.url.port == 8075
+        assert json.loads(request.content)["stream"]
+        packets = [
+            {"model": "fixture-model", "choices": [{"delta": {"content": "我愿意听您说。"}, "finish_reason": None}]},
+            {"model": "fixture-model", "choices": [{"delta": {}, "finish_reason": "stop"}],
+             "timings": {"predicted_per_second": 18.0}},
+        ]
+        return httpx.Response(200, text="".join(f"data: {json.dumps(packet)}\n\n" for packet in packets)
+                              + "data: [DONE]\n\n")
+
+    model = provider(handler, companion_llm_backend="llama_cpp", companion_local_first=True,
+                     companion_llm_base_url="http://127.0.0.1:8075/v1", llm_isolated_test=False,
+                     llm_test_actor_ids=[], llm_test_elder_ids=[], llm_daily_calls=1, llm_daily_token_budget=1)
+    for _ in range(2):
+        output = generate(model)
+        assert output.answer == "我愿意听您说。"
+        assert output.timings["first_content_ms"] >= 0 and output.timings["decode_tokens_per_s"] == 18
+    assert len(calls) == 2 and not model.cache.keys("qihu:llm:*")
+    model.generate("可以", actor_id="test-person", elder_id="test-elder",
+                   history=({"user": "讲个故事", "assistant": "从前，有一只小猫。"},), story_action="continue")
+    payload = json.loads(calls[-1].content)
+    messages = payload["messages"]
+    assert [message["role"] for message in messages] == ["system", "user", "assistant", "user"]
+    assert [message["content"] for message in messages[1:]] == ["讲个故事", "从前，有一只小猫。", "可以"]
+    assert payload["chat_template_kwargs"]["enable_thinking"] is False
 
 
 def test_provider_cancellation_stops_wait_and_http_transport():
@@ -154,6 +256,29 @@ def test_local_companionship_protects_identity_and_avoids_unsupported_facts():
     assert unsupported_companionship("可以编个故事吗？", "您的女儿住在杭州。")
     assert unsupported_companionship("今天窗边风很凉。", "今天窗边风很凉。")
     assert not unsupported_companionship("可以编个故事吗？", "从前有只麻雀，借着屋檐躲过了一阵雨。")
+
+
+def test_p1063_empathy_address_and_fallbacks_are_not_over_blocked():
+    lonely = "我今天感觉有些孤单。"
+    answer = respectful_address("我理解你的感受，今天是否有什么可以帮到你的呢？")
+    assert "你" not in answer and not unsupported_companionship(lonely, answer)
+    assert respectful_address("你们好") == "你们好"
+    # Real personal claims stay blocked even next to an empathetic phrase.
+    assert unsupported_companionship(lonely, "我理解您的感受，您的女儿很快就来。")
+    assert unsupported_companionship(lonely, "我理解您的感受是因为女儿很少来看您。")
+    assert unsupported_companionship(lonely, "您的心情因为女儿回来变好了。")
+    assert unsupported_companionship(lonely, "院子里这条狗是您的。")
+    assert unsupported_companionship(lonely, "我一直在旁边为您。")
+    assert unsupported_companionship("下午想找人聊两句。", "您下午有事吗？需要我陪伴您吗？")
+    assert "联系家人" in companionship_reply(lonely)
+    assert "陪您聊" in companionship_reply("下午想找人聊两句。")
+
+
+def test_p1063_story_pronoun_continues_only_for_non_human_it():
+    assert COMPANION_CONTINUATION.fullmatch("它后来和谁碰面了？")
+    assert COMPANION_CONTINUATION.fullmatch("那它最后回家了吗")
+    assert not COMPANION_CONTINUATION.fullmatch("他后来和谁碰面了？")
+    assert not COMPANION_CONTINUATION.fullmatch("它后来和谁碰面了，我儿子叫什么名字，还有今天的安排？")
 
 
 def test_free_reply_cannot_add_observed_details_or_ai_memoirs():

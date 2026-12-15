@@ -39,7 +39,7 @@ type Failure = keyof typeof failures
 
 export interface AsrEvents {
   partialTranscript(round: number, text: string): void
-  finalTranscript(round: number, text: string, dialect?: DialectTranscript): void
+  finalTranscript(round: number, text: string, dialect?: DialectTranscript, photoReceipt?: string): void
   error(round: number, message: string, code: string): void
   speechEnded(round: number, at: number): void
 }

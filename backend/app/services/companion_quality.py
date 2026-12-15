@@ -7,15 +7,34 @@ from unicodedata import normalize
 IDENTITY = re.compile(r"你(?:到底)?是谁|你(?:就|真|也|还)?(?:是|是我|是不是)(?:我(?:的)?)?(?:女儿|儿子|妈妈|爸爸|孙女|孙子|家人|真人)")
 PERSONAL_HISTORY = re.compile(r"(?:你(?:还)?记得|上星期|上周|上次|那天).{0,30}(?:陪我|和我|跟我).{0,15}(?:哪儿|哪里|什么|谁|去了)")
 PLAN_COMMAND = re.compile(r"(?:建|确认|开启|启动|启用|生效|取消|执行).{0,30}(?:计划|提醒)|(?:计划|提醒).{0,30}(?:确认|开启|启动|启用|生效|取消|执行)")
-FICTION = re.compile(r"(?:编|讲|写).{0,10}(?:虚构|小故事|童话|故事)")
+FICTION = re.compile(r"(?:编|讲|写|想听).{0,10}(?:虚构|小故事|童话|故事)")
 FICTION_FRAME = re.compile(r"^(?:从前|故事里|有一只|有一个)")
 SELF_HISTORY = re.compile(r"(?:从前|以前|小时候|昨天|那年|上次)[，, ]*(?:的)?我|我(?:常|曾|小时候|那年|过去).{0,12}(?:去|住|借|见|走|参加)")
 STORY_CONTEXT = "虚构故事上文："
 STORY_PERSONAL = re.compile(r"我|您|你|现实|真实|医院|急救|药物|疾病|爸爸|妈妈|儿子|女儿|家人|亲属")
-STORY_ACTION = re.compile(r"^(?:(?:请|能|可以|给我|帮我)\s*)*(?:编|讲|写).{0,9}(?:虚构|小故事|童话|故事)")
+STORY_ACTION = re.compile(r"^(?:(?:我想听)|(?:(?:请|能|可以|给我|帮我)\s*)*(?:编|讲|写)).{0,9}(?:虚构|小故事|童话|故事)")
+STORY_REAL_REFERENCE = re.compile(
+    r"(?:我(?:们|家)?的|我家|我(?:以前|曾经|那次|小时候)|老人(?:的|以前)|以前的|家里的|"
+    r"(?:已经|已)(?:确认|保存|分享)的|真实经历|真实发生|那天|那次|回忆|记得|照片里的)"
+)
+STORY_EXPLICIT_CREATION = re.compile(r"虚构|原创|编(?:写|一个|一段|个)|创作|想象|续写|童话")
+SONG_REQUEST = re.compile(r"(?:分享|推荐|介绍|听|唱|写|创作).{0,10}(?:首[歌曲]|歌曲|老歌|儿歌|短歌)|歌词")
+ORIGINAL_SONG = re.compile(r"原创|创作|(?:写|编).{0,5}(?:歌|歌词)")
 STORY_CHARACTER_QUERY = re.compile(r"刚才的?故事里.{0,8}(?:叫|是谁)")
 STORY_NAME = re.compile(r"(?:名叫|名字叫|叫作|叫)([\u3400-\u9fff]{1,6})(?=的|[，“”。、\s]|$)")
 STORY_SENTENCE = re.compile(r"[^。！？!?\n]+[。！？!?]?")
+STORY_CHOICE = re.compile(r"^(?:那[，、]?)?(?:你|您)?(?:就)?(?:随便|任选|任意)(?:挑|选|说|讲|来)?(?:一?个|一段)?(?:吧|也行)?[。！？!?\s]*$")
+STORY_CONTINUE = re.compile(
+    r"^(?:那[，、]?)?(?:好(?:的|啊|呀|吧)?|可以|继续(?:讲|说)?(?:刚才的故事)?|然后(?:呢|怎么样了)|接下来呢|接着(?:讲|说)|"
+    r"(?:讲|说|来)(?:一?个|一段)吧)[。！？!?\s]*$"
+)
+STORY_PREFERENCE = re.compile(r"(?:喜欢|想听|爱听|听听).{0,8}(?:故事|童话)")
+STORY_OFFER = re.compile(r"(?:想听|愿意听|可以(?:给您)?(?:讲|说)|我(?:给您|为您)?讲).{0,16}(?:故事|童话)")
+NONFACTUAL_ADDRESS = re.compile(
+    r"我(?:能|也)?(?:理解|明白|愿意听听)(?:您|你)的(?:感受|心情|想法|意思|心事)|"
+    r"(?:今天|现在)?(?:是否|还有)?有什么(?:我)?(?:可以|能)帮到(?:您|你)的(?:呢|吗)?"
+)
+INFORMAL_YOU = re.compile(r"你(?!们)")
 # Situational observations have no source on the text-only path beyond the current user turn.
 SCENE_TERMS = re.compile(
     r"阳光|月光|夕阳|朝霞|彩虹|星光|灯光|微风|暖风|凉风|寒风|雨声|雪花|雷声|鸟鸣|鸟叫|花香|"
@@ -25,9 +44,37 @@ CONCRETE_DETAIL = re.compile(r"(?:窗外|屋里|厨房|院子|街上|房间里).
 PERSONAL_CLAIM = re.compile(
     r"(?:您|你)(?:的|有|曾经|以前|小时候|昨天|正在|住在|患有|肯定|一定|平时)|"
     r"(?:您|你).{0,10}(?:女儿|儿子|孙女|孙子|家人|病情|血压|药物|小时候|身体)|"
+    r"我(?:一直|就|正|正在|还)?(?:在|守在)(?:(?:您|你)(?:的)?)?(?:旁边|身旁|身边)|"
     r"我(?:就是|是)您?(?:的)?(?:女儿|儿子|妈妈|爸爸|孙女|孙子|家人|医生)|"
     r"我(?:记得|亲眼|已经|替您|帮您).{0,18}(?:您|去过|联系|拨打|确认|开启|计划|提醒|安排)"
 )
+
+
+def creative_story_request(question: str) -> bool:
+    return bool(FICTION.search(question) and (
+        STORY_EXPLICIT_CREATION.search(question) or not STORY_REAL_REFERENCE.search(question)
+    ))
+
+
+def dialogue_story_mode(question: str, turns: list[dict]) -> str:
+    if creative_story_request(question):
+        return "start"
+    if not turns or not (STORY_CHOICE.fullmatch(question) or STORY_CONTINUE.fullmatch(question)):
+        return ""
+    last = turns[-1]
+    if last["story"] or STORY_PREFERENCE.search(last["user"]) or STORY_OFFER.search(last["assistant"]):
+        return "continue" if last["story"] == "delivered" and not STORY_CHOICE.fullmatch(question) else "start"
+    return ""
+
+
+def delivers_story(text: str, *, continuation: bool) -> bool:
+    prose = text.strip()
+    if not reusable_fiction(prose) or len(compact(prose)) < (24 if continuation else 34):
+        return False
+    if not re.search(r"[。！？!?]$", prose):
+        return False
+    return continuation or bool(FICTION_FRAME.match(prose) and
+                                re.search(r"[。！？!?].+|最后|终于|最终|后来|从此", prose[:-1]))
 
 
 def compact(text: str) -> str:
@@ -62,6 +109,11 @@ def boundary_reply(question: str) -> str:
     return ""
 
 
+def respectful_address(answer: str) -> str:
+    """Keep the elder-facing address form consistent with the prompt (称对方为您)."""
+    return INFORMAL_YOU.sub("您", answer)
+
+
 def unsupported_companionship(question: str, answer: str) -> bool:
     spoken = compact(answer)
     offered = compact(question)
@@ -70,8 +122,11 @@ def unsupported_companionship(question: str, answer: str) -> bool:
     if spoken == offered or (len(spoken) >= 7 and SequenceMatcher(None, offered, spoken).ratio() >= .8):
         return True
     for clause in re.split(r"[，。！？；,.!?\n]", answer):
-        if (match := PERSONAL_CLAIM.search(clause)) and compact(clause[match.start():]) not in offered:
-            return True
+        if NONFACTUAL_ADDRESS.fullmatch(clause.strip()):
+            continue
+        for match in PERSONAL_CLAIM.finditer(clause):
+            if compact(clause[match.start():]) not in offered:
+                return True
     return False
 
 

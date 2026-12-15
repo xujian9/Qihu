@@ -78,6 +78,9 @@ Thumbs.db
 *.onnx
 *.onnx_data
 *.tflite
+*.task
+/frontend/public/mediapipe/
+/finger-exercise-pro/
 *.pt
 *.pth
 *.ckpt

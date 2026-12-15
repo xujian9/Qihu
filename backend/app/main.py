@@ -1,6 +1,7 @@
 import logging
 from asyncio import CancelledError, create_task, sleep
 from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
@@ -34,6 +35,7 @@ from app.api import (
 from app.core.config import Settings, get_settings
 from app.core.db import make_engine, session_factory
 from app.core.errors import Problem
+from app.dependencies.security import Actor
 from app.models.entities import PersonalMemoryIndex
 from app.services.anima_index import AnimaIndex
 from app.services.care_notifications import run_notice_cycle
@@ -89,12 +91,12 @@ def error(status: int, code: str, message: str, request: Request, **extra):
 
 
 def create_app(settings: Settings | None = None, *, cache=None, companion_model: CompanionTextProvider | None = None,
-               intent_provider: IntentProvider | None = None):
+               intent_provider: IntentProvider | None = None, managed_shadow=None):
     settings = settings or get_settings()
     engine = make_engine(settings)
     sessions = session_factory(engine)
     anima_index = AnimaIndex(settings.personal_memory_dir)
-    shadow = (
+    shadow = managed_shadow or (
         IntentShadow(intent_provider, confidence=settings.intent_shadow_min_confidence,
                      timeout=settings.intent_shadow_timeout_seconds)
         if intent_provider is not None and settings.intent_shadow_enabled and settings.intent_shadow_actor_ids
@@ -145,6 +147,8 @@ def create_app(settings: Settings | None = None, *, cache=None, companion_model:
         worker = create_task(retry_job())
         reminders = create_task(reminder_job(_app.state))
         try:
+            if managed_shadow:
+                managed_shadow.start()
             yield
         finally:
             worker.cancel()
@@ -173,6 +177,13 @@ def create_app(settings: Settings | None = None, *, cache=None, companion_model:
     app.state.sessions = sessions
     app.state.anima_index = anima_index
     app.state.intent_shadow = shadow
+
+    @app.get(API + "/system/local-model", tags=["系统"])
+    def local_model_status(actor: Actor):
+        if actor.role != "admin":
+            raise Problem(403, "forbidden", "仅管理员可查看本机模型状态。")
+        return managed_shadow.status() if managed_shadow else {"state": "disabled", "backend": None}
+
     app.state.care_push = None
     if settings.care_push_key:
         try:
@@ -185,6 +196,45 @@ def create_app(settings: Settings | None = None, *, cache=None, companion_model:
         from app.services.vidu_video import ViduVideo
 
         app.state.p7_video_provider = ViduVideo(app.state)
+    if settings.local_speech_enabled or settings.local_speech_script:
+        from app.services.local_speech import WindowsSpeech
+
+        speech_script = settings.local_speech_script or (Path(__file__).resolve().parents[2] / "scripts/local-test/speech.ps1")
+        try:
+            speech = WindowsSpeech(speech_script)
+            if speech.ready():
+                app.state.local_speech = speech
+        except (ImportError, OSError, ValueError) as exc:
+            log.warning("local speech setup unavailable type=%s", type(exc).__name__)
+    if settings.local_asr_mandarin_dir or settings.local_asr_cantonese_dir:
+        asr_providers = []
+        if settings.local_asr_mandarin_dir and (settings.local_asr_mandarin_dir / "am/final.mdl").is_file():
+            try:
+                from app.services.local_asr import MandarinASR
+
+                asr_providers.append(MandarinASR(settings.local_asr_mandarin_dir))
+            except Exception as exc:  # noqa: BLE001 - Vosk raises bare Exception on invalid native files.
+                log.warning("local mandarin asr unavailable type=%s", type(exc).__name__)
+        if settings.local_asr_cantonese_dir and (settings.local_asr_cantonese_dir / "model.int8.onnx").is_file():
+            try:
+                from app.services.dialect_asr import CantoneseASR
+
+                asr_providers.append(CantoneseASR(settings.local_asr_cantonese_dir))
+            except (ImportError, OSError, ValueError, RuntimeError) as exc:
+                log.warning("local cantonese asr unavailable type=%s", type(exc).__name__)
+        if len(asr_providers) == 1:
+            app.state.stream_asr = asr_providers[0]
+        elif len(asr_providers) > 1:
+            from app.services.dialect_asr import SpeechRouter
+
+            app.state.stream_asr = SpeechRouter(*asr_providers)
+    if settings.local_vision_url:
+        from app.services.local_vision import LocalVision
+
+        try:
+            app.state.p7_vision_provider = LocalVision(origin=settings.local_vision_url)
+        except (ImportError, OSError, ValueError) as exc:
+            log.warning("local vision setup unavailable type=%s", type(exc).__name__)
 
     @app.middleware("http")
     async def request_policy(request: Request, call_next):
@@ -205,7 +255,8 @@ def create_app(settings: Settings | None = None, *, cache=None, companion_model:
             else:
                 response = await call_next(request)
         except Exception as exc:
-            log.error("request failure id=%s type=%s", request.state.request_id, type(exc).__name__)
+            log.error("request failure id=%s stage=%s type=%s", request.state.request_id,
+                      getattr(request.state, "turn_stage", "request"), type(exc).__name__)
             response = error(500, "internal_error", "服务暂不可用，请稍后重试。", request)
         response.headers["X-Request-Id"] = request.state.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"

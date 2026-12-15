@@ -3,6 +3,8 @@ import { notifyPhotoInvalidation } from '../domain/photoInvalidation'
 import { elderPath } from './care'
 import { transport } from './transport'
 import type { EmotionCue } from './experience'
+import type { TurnPerception } from '../domain/perception'
+import type { SessionTracePage } from '../domain/sessionTrace'
 
 export interface PersonalRecord {
   id: string
@@ -29,10 +31,13 @@ export interface TurnEvidence {
 }
 
 export interface TextTurn {
-  context?: { modality: string; delivery: string; asr?: SpeechOrigin; plan?: { status: string } }
+  context?: TurnPerception & { asr?: SpeechOrigin; plan?: { status: string } }
   status: string
   mode: 'system' | 'personal' | 'personal_llm' | 'professional' | 'professional_llm' | 'mixed' | 'mixed_llm' | 'llm'
   model?: string
+  model_source?: 'local' | 'cloud'
+  model_attempt_source?: 'local' | 'cloud'
+  model_tokens_per_second?: number
   model_status?: 'not_executed' | 'executed' | 'failed'
   generated?: boolean
   private_context?: boolean
@@ -51,7 +56,7 @@ export interface TextTurn {
   }[]
   subquestions?: { id: string; intent: string; agent: string; status: string; retrieval: string; evidence_ids: string[] }[]
   model_usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
-  agent_trace?: { version: string; steps: { agent: 'safety' | 'memory' | 'care' | 'companion'; tool: string; status: string; elapsed_ms: number; evidence_count: number }[] }
+  agent_trace?: { version: string; steps: { agent: 'safety' | 'memory' | 'care' | 'companion' | 'care_plan'; tool: string; status: string; elapsed_ms: number; evidence_count: number }[] }
   model_error?: string
   emotion_cue?: EmotionCue
   answer: string
@@ -73,20 +78,41 @@ export const localTest = import.meta.env.VITE_LOCAL_TEST === '1'
 
 type MemoryFields = Pick<PersonalRecord, 'title' | 'category' | 'content'>
 interface Relative { id: string; name: string; relation: string; permission: string; linked: boolean }
+interface ConversationPage {
+  items: { id: string; created_at: string }[]
+  page: number
+  size: number
+  total: number
+}
 
 export const personal = {
+  async conversations(account: Account, page: number, signal: AbortSignal) {
+    return (await transport.get<ConversationPage>(elderPath(account) + '/conversations', {
+      params: { page, size: 10 }, signal,
+    })).data
+  },
+  async sessionTraces(account: Account, conversation: string, cursor: string | undefined, signal: AbortSignal) {
+    return (await transport.get<SessionTracePage>(
+      elderPath(account) + '/conversations/' + encodeURIComponent(conversation) + '/traces',
+      { params: { cursor, size: 10 }, signal },
+    )).data
+  },
   async modelStatus(account: Account) {
     const path = elderPath(account) + '/conversations/model-status'
-    return (await transport.get<{ enabled: boolean; grounded_enabled: boolean }>(path)).data
+    return (await transport.get<{ enabled: boolean; grounded_enabled: boolean; local_default?: boolean; cloud_available?: boolean }>(path)).data
   },
   async open(account: Account, signal?: AbortSignal) {
     return (await transport.post<{ id: string }>(elderPath(account) + '/conversations', undefined, { signal })).data.id
   },
-  async turn(account: Account, session: string, text: string, proposeMemory = false, allowModel = false, previousQuestion = '', topic: 'professional' | 'companion' = 'companion', signal?: AbortSignal, videoSessionId?: string, dialectOriginal?: string, speech?: SpeechOrigin) {
+  async turn(account: Account, session: string, text: string, proposeMemory = false, allowModel = false, previousQuestion = '', topic: 'professional' | 'companion' = 'companion', signal?: AbortSignal, videoSessionId?: string, dialectOriginal?: string, speech?: SpeechOrigin, clientTurnId?: string) {
     return (await transport.post<TextTurn>(elderPath(account) + '/conversations/' + session + '/turns', {
       text, propose_memory: proposeMemory, allow_model: allowModel, previous_question: previousQuestion, topic,
-      video_session_id: videoSessionId, dialect_original: dialectOriginal, speech,
+      video_session_id: videoSessionId, dialect_original: dialectOriginal, speech, client_turn_id: clientTurnId,
     }, { timeout: 30000, signal })).data
+  },
+  async cancelTurn(account: Account, session: string, clientTurnId: string) {
+    await transport.post(elderPath(account) + '/conversations/' + session + '/turns/' + clientTurnId + '/cancel',
+      undefined, { timeout: 2000 })
   },
   async list(account: Account, kind: 'memory-facts' | 'memory-candidates', page = 1) {
     return (await transport.get<{ items: PersonalRecord[]; total: number }>(elderPath(account) + '/' + kind, {

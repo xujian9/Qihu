@@ -89,22 +89,22 @@ async function save() {
     <!-- 4-Column Alert Triage KPI Strip -->
     <section class="kpi-strip" aria-label="预警状态概览">
       <button type="button" class="kpi-cell" :class="{ 'is-active': filter === '待确认' }" @click="filter = filter === '待确认' ? '' : '待确认'; page = 1">
-        <div class="kpi-head"><span>待核实预警</span><Clock3 :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>待核实预警</span><span class="kpi-icon-badge" :class="pendingCount ? 'is-warn' : 'is-ok'"><Clock3 :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="pendingCount" /></strong><small>件</small></div>
         <div class="kpi-foot"><span :class="{ 'is-warn': pendingCount > 0 }">{{ pendingCount ? '点击筛选待处理项' : '当前无待核实预警' }}</span></div>
       </button>
       <div class="kpi-cell">
-        <div class="kpi-head"><span>优先级别</span><AlertTriangle :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>优先级别</span><span class="kpi-icon-badge" :class="urgentCount ? 'is-warn' : ''"><AlertTriangle :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="urgentCount" /></strong><small>件</small></div>
         <div class="kpi-foot"><span :class="{ 'is-warn': urgentCount > 0 }">{{ urgentCount ? '建议优先联系确认' : '暂无高优先事件' }}</span></div>
       </div>
       <button type="button" class="kpi-cell" :class="{ 'is-active': filter === '已确认' }" @click="filter = filter === '已确认' ? '' : '已确认'; page = 1">
-        <div class="kpi-head"><span>已核实闭环</span><CheckCircle2 :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>已核实闭环</span><span class="kpi-icon-badge is-ok"><CheckCircle2 :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="acknowledged" /></strong><small>/ {{ source.length }} 件</small></div>
         <div class="kpi-foot"><span>点击查看已处理记录</span></div>
       </button>
       <div class="kpi-cell">
-        <div class="kpi-head"><span>核实完成率</span><ShieldCheck :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>核实完成率</span><span class="kpi-icon-badge"><ShieldCheck :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="ackRate" /></strong><small>%</small></div>
         <ProgressTrack label="事件核实进度" :value="acknowledged" :max="Math.max(1, source.length)" :value-text="acknowledged + ' 项已核实，共 ' + source.length + ' 项'" />
       </div>
@@ -219,7 +219,7 @@ async function save() {
   border-left-width: 3px;
   transition: border-color 160ms, background 160ms;
 }
-.triage-card:hover { background: var(--surface); border-color: var(--line-strong); }
+.triage-card:hover { background: var(--surface); border-color: var(--line-strong); box-shadow: var(--shadow-soft); }
 .triage-card.level-risk { border-left-color: var(--risk-ink); }
 .triage-card.level-warn { border-left-color: var(--warn-ink); }
 .triage-card.level-info { border-left-color: var(--muted); }

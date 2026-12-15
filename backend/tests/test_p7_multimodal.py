@@ -234,6 +234,10 @@ def test_image_tool_removes_metadata_and_filters_unsafe_output(world):
                      data={"question": "画面是什么颜色？"}).json()
     assert result["status"] == "needs_clinician"
     assert "停药" not in result["answer"]
+    event = result["context"]["perception_events"][1]
+    assert event["status"] == "safety_rejected" and event["evidence_ref"] is None
+    task, = result["context"]["tasks"]
+    assert task["intent"] == "safety" and not task["observation_event_ids"] and not task["comparison_event_ids"]
     assert not model.calls
 
 

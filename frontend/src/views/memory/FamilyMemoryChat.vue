@@ -2,6 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { ArrowUpRight, Bot } from 'lucide-vue-next'
 import Modal from '../../components/common/Modal.vue'
+import PerceptionSummary from '../../components/common/PerceptionSummary.vue'
+import SessionTraceHistory from '../../components/common/SessionTraceHistory.vue'
 import Tag from '../../components/common/Tag.vue'
 import TextTurnEvidence from '../../components/common/TextTurnEvidence.vue'
 import { useSession } from '../../stores/session'
@@ -18,8 +20,9 @@ const liveMessages = ref<{ id: string; text: string; turn: TextTurn }[]>([])
 const mode = ref<'remember' | 'ask'>(props.askOnly ? 'ask' : 'remember')
 const modelConsent = ref(false)
 const modelAvailable = ref(false)
+const cloudAvailable = ref(false)
 const cancelled = ref(false)
-const agentLabels = { safety: '安全分流', memory: '个人记忆', care: '专业照护', companion: '陪伴回答' }
+const agentLabels = { safety: '安全分流', memory: '个人记忆', care: '专业照护', companion: '陪伴回答', care_plan: '照护安排' }
 
 function taskLabels(turn: TextTurn) {
   const agents = turn.agent_trace?.steps
@@ -42,6 +45,7 @@ watch(() => [session.account, session.epoch] as const, async ([account], old, on
   onCleanup(() => { current = false })
   modelConsent.value = false
   modelAvailable.value = false
+  cloudAvailable.value = false
   if (old) {
     activeRequest.value?.abort()
     activeRequest.value = undefined
@@ -54,7 +58,10 @@ watch(() => [session.account, session.epoch] as const, async ([account], old, on
   if (!mockMode && account?.elderId) {
     try {
       const state = await personal.modelStatus(account)
-      if (current) modelAvailable.value = state.enabled
+      if (current) {
+        modelAvailable.value = state.enabled
+        cloudAvailable.value = state.cloud_available ?? state.enabled
+      }
     } catch {
       if (current) modelAvailable.value = false
     }
@@ -86,14 +93,13 @@ async function send() {
       const previous = liveMessages.value.at(-1)
       const previousStatus = previous?.turn.status
       const remember = mode.value === 'remember'
-      const turn = await personal.turn(account, id, text, remember, modelAvailable.value && !remember && modelConsent.value,
+      const turn = await personal.turn(account, id, text, remember, cloudAvailable.value && !remember && modelConsent.value,
         previousStatus && ['candidate_pending', 'no_candidate', 'private_content'].includes(previousStatus)
           ? '' : previous?.text, 'companion', request.signal)
       if (request.signal.aborted || session.epoch !== epoch) return
       if (!session.memoryOnline && turn.evidence.some(({ kind }) => kind === 'personal')) return
       liveMessages.value.push({ id: String(liveMessages.value.length), text, turn })
       input.value = ''
-      modelConsent.value = false
       if (turn.candidate) void session.load(true)
       await nextTick()
       history.value?.scrollTo({ top: history.value.scrollHeight })
@@ -118,8 +124,8 @@ async function send() {
     </div>
     <p v-if="!mockMode && mode === 'remember'" class="muted">提交时仅保存可形成候选的这句话。老人确认后，可选择把这条记忆分享给您。</p>
     <p v-if="!mockMode && !modelAvailable && mode === 'ask'" class="muted">可以查找专业照护资料，也可以问已获授权的家庭记忆。</p>
-    <label v-if="!mockMode && modelAvailable && mode === 'ask'" class="row">
-      <input v-model="modelConsent" type="checkbox" :disabled="busy" /> 允许将本轮问题及获准的资料交给文字模型
+    <label v-if="!mockMode && cloudAvailable && mode === 'ask'" class="row">
+      <input v-model="modelConsent" type="checkbox" :disabled="busy" /> 使用云端文字模型，同意发送本轮文字、必要上文和获准资料
     </label>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="cancelled" role="status">已停止等待回复，草稿仍保留。</p>
@@ -128,12 +134,15 @@ async function send() {
       <div v-for="message in liveMessages" :key="message.id" class="memory-chat-turn">
         <div class="memory-chat-user"><p>{{ message.text }}</p></div>
         <div class="memory-chat-ai">
-          <small v-if="taskLabels(message.turn)" class="block">{{ taskLabels(message.turn) }}</small>
-          <small v-if="message.turn.generated">文字模型回复{{ message.turn.citation_status ? ' · 引用已核对' : '' }}</small>
+          <small v-if="!message.turn.context?.reply && taskLabels(message.turn)" class="block">{{ taskLabels(message.turn) }}</small>
+          <small v-if="message.turn.generated">{{ message.turn.model_source === 'local' ? '本地模型回复' : message.turn.model_source === 'cloud' ? '云端模型回复' : '文字模型回复' }}{{ message.turn.citation_status ? ' · 引用已核对' : '' }}</small>
           <small v-else-if="message.turn.model_error === 'citation_rejected'">生成内容未通过引用核对</small>
-          <small v-else-if="message.turn.model_status === 'failed'">文字模型暂不可用</small>
+          <small v-else-if="['call_limit', 'token_budget'].includes(message.turn.model_error ?? '')">今日模型用量已满 · 栖护提示</small>
+          <small v-else-if="message.turn.status === 'model_error' || message.turn.model_status === 'failed'">{{ message.turn.model_attempt_source === 'local' ? '本地模型暂未返回可用回复' : message.turn.model_attempt_source === 'cloud' ? '云端模型暂未返回可用回复' : '文字模型暂未返回可用回复' }}</small>
+          <small v-else-if="message.turn.status === 'model_unavailable'">{{ message.turn.model_error === 'not_authorized' ? '文字模型未开启' : '文字模型暂不可用' }} · 栖护提示</small>
           <small v-else-if="message.turn.mode.endsWith('_llm')">文字模型选证 · 来源核对</small>
           <p>{{ message.turn.answer }}</p>
+          <PerceptionSummary :context="message.turn.context" show-text />
           <details v-if="message.turn.evidence.length" class="surface-block memory-chat-sources">
             <summary>查看依据（{{ message.turn.evidence.length }} 条）</summary>
             <TextTurnEvidence :evidence="message.turn.evidence" :explanations="message.turn.professional_explanations" labeled />
@@ -150,6 +159,7 @@ async function send() {
         </div>
       </div>
     </div>
+    <SessionTraceHistory v-if="!mockMode && session.account?.elderId" :conversation-id="conversationId" />
     <div v-if="mockMode && messages.length" ref="history" class="memory-chat-log" role="log" aria-label="家庭记忆对话">
       <div v-for="message in messages" :key="message.id" class="memory-chat-turn">
         <div class="memory-chat-user"><small>{{ message.author }} · {{ message.time }}</small><p>{{ message.text }}</p></div>

@@ -5,7 +5,7 @@
 | 阶段 | 功能及状态 | 代码、依赖和验收证据 | 限制 |
 | --- | --- | --- | --- |
 | P1 | 已实现且验收通过 · 老人端和家属端基础业务 | [Vue 路由](../frontend/src/router/index.ts)、[FastAPI 装配](../backend/app/main.py)、MySQL 与 Redis。[回归记录](../P1_TEST_REPORT.md) | 用户须登录并绑定正确老人，演示模式仅用于虚构资料。 |
-| P2 | 已实现且验收通过 · 6 库 262 片段及来源核验 | [RAG 实现](../backend/app/rag/)、Chroma。[六库验收](../P2_FINAL_RAG_ACCEPTANCE_REPORT.md) | Git 仅保存来源清单和目录。复杂跨库回答与待审核中文解释仍有覆盖限制。 |
+| P2 | 已实现且验收通过 · 6 库 537 片段（含 P2.8 认知障碍专项扩充）及来源核验 | [RAG 实现](../backend/app/rag/)、Chroma。[六库验收](../P2_FINAL_RAG_ACCEPTANCE_REPORT.md) · [P2.8 扩充报告](../P2_8_DEMENTIA_COVERAGE_EXPANSION_REPORT.md) | Git 仅保存来源清单、目录与评测集。时间定向中文细粒度原文与复杂跨库 Top-1 抽取仍有覆盖限制。 |
 | P3 | 已实现且验收通过 · 本人确认、逐条分享、更正和撤销 | [记忆 API](../backend/app/api/memory.py)、Anima Brain/SQLite、业务数据库。[P3 验收](../P3_1_1_ACCEPTANCE_REPORT.md) | 撤销无法回收屏幕截图或外部副本。 |
 | P4 | 已实现且验收通过 · 规则安全优先与多 Agent 协作 | [LangGraph](../backend/app/agents/care_graph.py)。[集成验收](../P4_3_ACCEPTANCE_REPORT.md) | 紧急提示不等于已联系家属或救援；生成模型无授权写入权。 |
 | P5 早期 | 已实现且验收通过 · 0.6B LoRA 工程冒烟 | PEFT、Colab T4。[冒烟报告](../P5_2_FINAL_ACCEPTANCE.md) | 四步工程训练与正式数据质量审核各自独立。 |

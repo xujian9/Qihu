@@ -45,8 +45,14 @@ def test_shadow_cannot_change_answer_or_receive_safety_blocked_turn(world, caplo
         context = result["context"]
         for key in ("request_id", "timing_ms"):
             context.pop(key)
+        context["reply"].pop("id")
         for step in context["trace"]:
             step.pop("elapsed_ms")
+        for event in context["perception_events"]:
+            for key in ("event_id", "occurred_at", "valid_until"):
+                event.pop(key)
+        for task in context["tasks"]:
+            task.pop("request_event_ids")
         return result
 
     before = outcome()

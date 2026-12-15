@@ -1,0 +1,38 @@
+{
+  "format": "qihu-p5-4b-v2",
+  "model": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "weights": {
+    "model-00001-of-00003.safetensors": [3957900840, "328a91d3122359d5547f9d79521205bc0a46e1f79a792dfe650e99fc2d651223"],
+    "model-00002-of-00003.safetensors": [3987450520, "6cd087b316306a68c562436b5492edbcf6e16c6dba3a1308279caa5a58e21ca5"],
+    "model-00003-of-00003.safetensors": [99630640, "e4bf436957184f4eeb86a80e9db394503f1f56446b2e6b7edeac5b81470f4ca1"]
+  },
+  "packages": {
+    "transformers": "4.57.6",
+    "peft": "0.18.1",
+    "accelerate": "1.12.0",
+    "bitsandbytes": "0.49.2",
+    "huggingface-hub": "0.36.0",
+    "safetensors": "0.7.0",
+    "jsonschema": "4.25.1",
+    "psutil": "7.2.2"
+  },
+  "seed": 42,
+  "minimum_free_gpu_gib": 10,
+  "minimum_available_ram_gib": 6,
+  "max_sequence_length": 512,
+  "max_new_tokens": 192,
+  "micro_batch": 1,
+  "gradient_accumulation": 8,
+  "rank": 16,
+  "alpha": 32,
+  "dropout": 0.05,
+  "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"],
+  "learning_rate": 0.0001,
+  "initial_fp16_scale": 128.0,
+  "epochs": 3,
+  "save_every_steps": 5,
+  "early_stopping_patience": 2,
+  "smoke_samples": 32,
+  "smoke_updates": 4
+}

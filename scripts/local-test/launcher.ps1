@@ -1,9 +1,20 @@
-param([ValidateSet('start','stop')][string]$Action = 'start', [switch]$LocalText)
+param([ValidateSet('start','stop')][string]$Action = 'start', [switch]$LocalText, [switch]$CloudText,
+    [string]$ShadowConfig, [string]$Local4BConfig, [switch]$AllowCloudChoice)
 $ErrorActionPreference = 'Stop'
+if ($LocalText -and $CloudText) { throw 'Choose either LocalText or CloudText.' }
+if ($CloudText -and -not $env:DASHSCOPE_API_KEY) { throw 'Set DASHSCOPE_API_KEY before enabling cloud text.' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $runtime = Join-Path $env:LOCALAPPDATA 'Qihu/LocalTest'
 $settings = Join-Path $runtime 'settings.env'
 $state = Join-Path $runtime 'web-processes.json'
+if (-not $LocalText -and -not $CloudText -and -not $Local4BConfig) {
+    $candidate = Join-Path $runtime 'chat-4b.json'
+    if (Test-Path -LiteralPath $candidate) { $Local4BConfig = $candidate }
+}
+if ($Local4BConfig -and ($CloudText -or $LocalText)) { throw 'Choose one default text model.' }
+if ($AllowCloudChoice -and (-not $Local4BConfig -or -not $env:DASHSCOPE_API_KEY)) {
+    throw 'Optional cloud requires the local 4B configuration and DASHSCOPE_API_KEY.'
+}
 
 function Get-WslPath($path) {
     $result = & wsl.exe -d Ubuntu -u root -- wslpath -a $path.Replace('\','/')
@@ -44,7 +55,8 @@ if ($listeners) {
 New-Item -ItemType Directory -Force -Path $runtime | Out-Null
 if (!(Test-Path -LiteralPath $settings)) {
     $values = foreach ($key in 'MYSQL_PASSWORD','MYSQL_ROOT_PASSWORD','JWT_SECRET') {
-        'QIHU_TEST_' + $key + '=' + [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+        $randBytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($randBytes)
+        'QIHU_TEST_' + $key + '=' + ([BitConverter]::ToString($randBytes) -replace '-','')
     }
     $values | Set-Content -Encoding ascii -LiteralPath $settings
 }
@@ -79,6 +91,25 @@ try {
         RedirectStandardError=(Join-Path $runtime 'api.stderr.log')
     }
     if ($LocalText) { $apiArgs.ArgumentList += '--local-text' }
+    if ($CloudText) { $apiArgs.ArgumentList += '--cloud-text' }
+    if ($Local4BConfig) {
+        $processes += & (Join-Path $PSScriptRoot 'start-chat4b.ps1') -Config $Local4BConfig
+        $apiArgs.ArgumentList += '--local-first'
+        if ($AllowCloudChoice) { $apiArgs.ArgumentList += '--allow-cloud-choice' }
+    }
+    $visionWeights = Join-Path $runtime 'vision/SmolVLM-256M-Instruct-Q8_0.gguf'
+    if ((Test-Path -LiteralPath $visionWeights -PathType Leaf) -and
+        -not (Get-NetTCPConnection -State Listen -LocalPort 8073 -ErrorAction SilentlyContinue)) {
+        try {
+            $processes += & (Join-Path $PSScriptRoot 'start-vision.ps1') -PassThru
+        } catch {
+            Write-Warning "Isolated vision unavailable: $($_.Exception.Message)"
+        }
+    }
+    if (-not $ShadowConfig -and (Test-Path -LiteralPath (Join-Path $runtime 'shadow-4b.json'))) {
+        $ShadowConfig = Join-Path $runtime 'shadow-4b.json'
+    }
+    if ($ShadowConfig) { $apiArgs.ArgumentList += @('--shadow-config', ('"' + (Resolve-Path -LiteralPath $ShadowConfig).Path + '"')) }
     $processes += Start-Process @apiArgs
     $env:VITE_API_PROXY_TARGET = 'http://127.0.0.1:8024'
     $env:VITE_API_BASE_URL = '/api/v1'

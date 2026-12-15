@@ -3,8 +3,8 @@
 import argparse
 import io
 import json
-import os
 from pathlib import Path
+from secrets import token_urlsafe
 from time import perf_counter
 from uuid import uuid4
 
@@ -16,9 +16,9 @@ API = ROOT + "/api/v1"
 
 
 def login(context, role):
-    return check(context.request.post(API + "/auth/login", data={
-        "username": os.environ["QIHU_TEST_USER"], "password": os.environ["QIHU_TEST_PASS"], "role": role,
-    }))
+    credentials = {"username": "p75-" + role + "-" + uuid4().hex[:10], "password": token_urlsafe(22), "role": role}
+    check(context.request.post(API + "/auth/register", data=credentials | {"name": "隔离照片测试"}))
+    return check(context.request.post(API + "/auth/login", data=credentials))
 
 
 def check(response):
@@ -44,10 +44,14 @@ def run(browser):
         cancel: { value: () => { window.qihuNarration = 'cancelled'; } },
       });
     })();""")
-    elder, family = login(elderly, "elder"), login(household, "family")
-    assert elder["elderId"] == family["elderId"]
-    endpoint = API + "/elders/" + elder["elderId"]
+    login(elderly, "elder")
+    login(household, "family")
     ereq, freq = elderly.request, household.request
+    profile = check(freq.post(API + "/elders", data={"display_name": "隔离照片验收", "age": 70}))["id"]
+    endpoint = API + "/elders/" + profile
+    self_relation = check(freq.post(endpoint + "/family", data={"name": "照片验收本人", "relation": "本人"}))["id"]
+    invitation = check(freq.post(endpoint + f"/family/{self_relation}/invite", data={"permission": "self"}))["token"]
+    check(ereq.post(API + "/family/invitations/redeem", data={"token": invitation}))
     relatives = check(ereq.get(endpoint + "/family?size=100"))["items"]
     relation = next(row["id"] for row in relatives if row["linked"] and row["permission"] in {"owner", "manager", "viewer"}
                     and not row["revoked_at"])
@@ -86,7 +90,7 @@ def run(browser):
         relative_page.goto(ROOT + "/family/memories", wait_until="domcontentloaded")
         page.wait_for_function("window.qihuMemoryChecked === true")
         relative_page.wait_for_function("window.qihuMemoryChecked === true")
-        page.get_by_text("看照片故事", exact=True).click()
+        page.get_by_role("button", name="看故事", exact=True).click()
         page.get_by_text(old_text, exact=True).wait_for()
         locator = relative_page.locator(".memory-content").filter(has_text=old_text)
         locator.wait_for()
@@ -129,7 +133,7 @@ def run(browser):
         print("Reconnected and rechecked, without restoring revoked material", flush=True)
         page.goto(ROOT + "/elder/chat", wait_until="domcontentloaded")
         page.wait_for_function("window.qihuMemoryChecked === true")
-        page.get_by_role("button", name="家庭合照").click()
+        page.locator("button.elder-photo-open").click()
         page.get_by_role("button", name="查看已确认的回忆").click()
         page.get_by_text(new_text, exact=True).wait_for()
         print("Narration test opened the photo story", flush=True)

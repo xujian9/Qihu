@@ -26,10 +26,12 @@ const route = useRoute()
 const router = useRouter()
 const rail = ref<HTMLElement | null>(null)
 const railOpener = ref<HTMLButtonElement | null>(null)
+const accountWrap = ref<HTMLElement | null>(null)
 const mobileViewport = matchMedia('(max-width: 800px)')
 const accountMenu = ref(false)
 const searchOpen = ref(false)
 const searchText = ref('')
+const searchIndex = ref(0)
 
 const alertCount = computed(() => session.data?.alerts.filter((item) => item.status === '待确认').length || 0)
 const pendingReminders = computed(() => session.data?.reminders.filter((item) => !item.done).length || 0)
@@ -231,7 +233,15 @@ function resetMobileRail() {
 
 function openSearch() {
   searchText.value = ''
+  searchIndex.value = 0
   searchOpen.value = true
+}
+
+function closeAccountOnOutsideClick(event: MouseEvent) {
+  if (!accountMenu.value) return
+  if (accountWrap.value && !accountWrap.value.contains(event.target as Node)) {
+    accountMenu.value = false
+  }
 }
 
 function searchShortcut(event: KeyboardEvent) {
@@ -252,28 +262,45 @@ const searchActions = computed(() => {
   return items.filter((item) => item.label.toLowerCase().includes(query) || item.hint.includes(query))
 })
 
+const totalSearchItems = computed(() => searchResults.value.length + searchActions.value.length)
+
+watch([searchText, searchOpen], () => {
+  searchIndex.value = 0
+})
+
+function moveSearchIndex(delta: number) {
+  const total = totalSearchItems.value
+  if (!total) return
+  searchIndex.value = (searchIndex.value + delta + total) % total
+}
+
 function runSearchAction(action: () => void) {
   searchOpen.value = false
   action()
 }
 
-function goToFirstResult() {
-  const first = searchResults.value[0]
-  if (first) {
-    searchOpen.value = false
-    void router.push(first.path)
-    return
+function goToSelectedResult() {
+  const idx = searchIndex.value
+  if (idx < searchResults.value.length) {
+    const target = searchResults.value[idx]
+    if (target) {
+      searchOpen.value = false
+      void router.push(target.path)
+      return
+    }
   }
-  const firstAction = searchActions.value[0]
-  if (firstAction) runSearchAction(firstAction.run)
+  const action = searchActions.value[idx - searchResults.value.length]
+  if (action) runSearchAction(action.run)
 }
 
 onMounted(() => {
   window.addEventListener('keydown', searchShortcut)
+  window.addEventListener('mousedown', closeAccountOnOutsideClick)
   mobileViewport.addEventListener('change', resetMobileRail)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', searchShortcut)
+  window.removeEventListener('mousedown', closeAccountOnOutsideClick)
   mobileViewport.removeEventListener('change', resetMobileRail)
 })
 
@@ -361,7 +388,7 @@ watch(() => session.account?.elderId, () => { setupOpen.value = false })
           <button class="workspace-search" aria-label="搜索页面或快捷操作" @click="openSearch"><Search :size="16" /><span>搜索页面或操作</span><kbd>Ctrl K</kbd></button>
           <button class="icon-btn" :aria-label="ui.dark ? '切换浅色模式' : '切换深色模式'" @click="ui.theme()"><Sun v-if="ui.dark" :size="18" /><Moon v-else :size="18" /></button>
           <RouterLink class="icon-btn top-alert" to="/family/alerts" aria-label="查看预警"><Bell :size="18" /><span v-if="alertCount"></span></RouterLink>
-          <div class="account-wrap">
+          <div ref="accountWrap" class="account-wrap">
             <button class="account-button" aria-label="账户选项" :aria-expanded="accountMenu" @click="accountMenu = !accountMenu"><span class="avatar">{{ session.account?.name.slice(0, 1) }}</span><span class="account-name">{{ session.account?.name }}</span><ChevronDown :size="15" /></button>
             <div v-if="accountMenu" class="account-menu">
               <RouterLink v-if="session.account?.demoSwitch" to="/login?role=elder&switch=1">切换到老人端</RouterLink><RouterLink v-else to="/login">切换使用身份</RouterLink><button v-if="!mockMode && session.account?.role === 'family'" @click="setupOpen = true; accountMenu = false">新增或绑定档案</button><button @click="logout"><LogOut :size="15" />退出登录</button>
@@ -386,15 +413,51 @@ watch(() => session.account?.elderId, () => { setupOpen.value = false })
       </main>
     </div>
 
-    <Modal v-if="searchOpen" title="快捷导航与命令" @close="searchOpen = false" @submit="goToFirstResult">
-      <input v-model="searchText" aria-label="搜索页面或快捷操作" placeholder="输入页面名称，例如：智能预警、家庭相册、深色模式" autofocus />
+    <Modal v-if="searchOpen" title="快捷导航与命令" @close="searchOpen = false" @submit="goToSelectedResult">
+      <input
+        v-model="searchText"
+        aria-label="搜索页面或快捷操作"
+        placeholder="输入页面名称，例如：智能预警、家庭相册、深色模式"
+        autofocus
+        @keydown.down.prevent="moveSearchIndex(1)"
+        @keydown.up.prevent="moveSearchIndex(-1)"
+      />
       <nav class="workspace-search-results" aria-label="页面搜索结果">
         <span v-if="searchResults.length" class="search-section-label">工作台页面</span>
-        <RouterLink v-for="item in searchResults" :key="item.path" :to="item.path" @click="searchOpen = false"><component :is="item.icon" :size="17" /><span>{{ item.label }}</span><span v-if="'count' in item && item.count" class="search-badge">{{ item.count }}</span><ChevronRight :size="15" /></RouterLink>
+        <RouterLink
+          v-for="(item, idx) in searchResults"
+          :key="item.path"
+          :to="item.path"
+          :class="{ 'is-selected': searchIndex === idx }"
+          @mouseenter="searchIndex = idx"
+          @click="searchOpen = false"
+        >
+          <component :is="item.icon" :size="17" />
+          <span>{{ item.label }}</span>
+          <span v-if="'count' in item && item.count" class="search-badge">{{ item.count }}</span>
+          <ChevronRight :size="15" />
+        </RouterLink>
         <span v-if="searchActions.length" class="search-section-label">快捷操作</span>
-        <button v-for="action in searchActions" :key="action.id" type="button" class="workspace-search-action" @click="runSearchAction(action.run)"><component :is="action.icon" :size="17" /><span>{{ action.label }}</span><small>{{ action.hint }}</small></button>
+        <button
+          v-for="(action, idx) in searchActions"
+          :key="action.id"
+          type="button"
+          class="workspace-search-action"
+          :class="{ 'is-selected': searchIndex === searchResults.length + idx }"
+          @mouseenter="searchIndex = searchResults.length + idx"
+          @click="runSearchAction(action.run)"
+        >
+          <component :is="action.icon" :size="17" />
+          <span>{{ action.label }}</span>
+          <small>{{ action.hint }}</small>
+        </button>
         <p v-if="!searchResults.length && !searchActions.length" class="muted">没有匹配的页面或操作。</p>
       </nav>
+      <div class="search-footer-hints" aria-hidden="true">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>Enter</kbd> 打开</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+      </div>
     </Modal>
   </div>
 </template>

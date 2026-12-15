@@ -93,17 +93,17 @@ function exportConfig(item: Run) {
     <div class="stack">
       <section class="kpi-strip cols-3" aria-label="训练资源概览">
         <div class="kpi-cell">
-          <div class="kpi-head"><span>基础模型候选</span><Layers3 :size="16" class="kpi-icon" /></div>
+          <div class="kpi-head"><span>基础模型候选</span><span class="kpi-icon-badge"><Layers3 :size="15" /></span></div>
           <div class="kpi-num"><strong class="train-kpi-text">{{ data.models[0]?.name || '待选型' }}</strong></div>
           <div class="kpi-foot"><span>共 {{ data.models.length }} 个可选基座版本</span></div>
         </div>
         <div class="kpi-cell">
-          <div class="kpi-head"><span>算力资源状态</span><Cpu :size="16" class="kpi-icon" /></div>
+          <div class="kpi-head"><span>算力资源状态</span><span class="kpi-icon-badge"><Cpu :size="15" /></span></div>
           <div class="kpi-num"><strong class="train-kpi-text">未连接 GPU</strong></div>
           <div class="kpi-foot"><span>支持导出配置至受控云 GPU 执行</span></div>
         </div>
         <div class="kpi-cell">
-          <div class="kpi-head"><span>本机训练配置</span><SlidersHorizontal :size="16" class="kpi-icon" /></div>
+          <div class="kpi-head"><span>本机训练配置</span><span class="kpi-icon-badge"><SlidersHorizontal :size="15" /></span></div>
           <div class="kpi-num"><strong><AnimatedNumber :value="data.runs.length" /></strong><small>项 · {{ data.runs.filter((item) => item.status === '待执行').length }} 项待执行</small></div>
           <div class="kpi-foot"><span>严格受控，禁止普通家属触发</span></div>
         </div>

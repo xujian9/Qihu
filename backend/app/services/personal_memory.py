@@ -38,7 +38,7 @@ PREFERENCE = re.compile(r"(?:一直|最|很)?(?:喜欢|爱听|爱看|爱做|爱�
 EXPERIENCE = re.compile(r"(?:以前|曾经|年轻时|从前)(?P<value>.+)")
 EPISODE = re.compile(r"(?:昨天|前天|上周|去年|那年)(?P<value>.{0,88}(?:去了|参加了|见到了|过了).{1,48})")
 EPISODE_QUERY = re.compile(r"(?:记得|回忆|说说).{0,16}(?:的事|一起去|参加|见到|那次)|(?:那次|那天)我.{0,12}(?:做了|去了|见了)")
-RELATIVES = r"妻子|丈夫|儿子|女儿|孙子|孙女|外孙女|外孙|哥哥|姐姐|弟弟|妹妹|爸爸|妈妈"
+RELATIVES = r"老伴|妻子|丈夫|儿子|女儿|孙子|孙女|外孙女|外孙|哥哥|姐姐|弟弟|妹妹|爸爸|妈妈|爷爷|奶奶|外公|外婆"
 RELATIONSHIP = re.compile(rf"(?:的)?(?P<relation>{RELATIVES})(?:的名字)?叫(?P<value>[\u3400-\u9fff·]{{1,12}})")
 RELATION_QUERY = re.compile(rf"(?P<relation>{RELATIVES})(?:的名字)?(?:叫(?:做)?什么|叫什么样的名字|名字(?:是什么|叫什么|呢))")
 MEMORY_REQUEST = re.compile(
@@ -48,8 +48,14 @@ MEMORY_REQUEST = re.compile(
 WORK_QUERY = re.compile(r"(?:哪里|哪儿|做什么|什么|以前|曾经).{0,10}(?:工作|职业|上班)|(?:工作|职业).{0,8}(?:哪|什么)")
 WORK_EVIDENCE = re.compile(r"工作|职业|上班|任教|教书|修理|当过|务农|开店|做过|从事")
 SELF_NAME_QUERY = re.compile(r"我(?:的名字是|自己)?(?:叫(?:做)?什么|是谁)|我自己的名字")
-HABIT = re.compile(r"(?P<value>(?:每天|平时|通常|常常|每周).+)")
+HABIT = re.compile(r"(?P<value>(?:每天|平时|通常|常常|每周|(?:早上|早晨|晚上|午后|饭后)(?:习惯|爱|会)).+)")
 INTENT = re.compile(r"喜欢|爱好|回忆|记得|想起|叫什么|名字|以前|曾经|工作|职业|习惯|平时|故事|京剧|听什么")
+PERSONAL_SCOPE = re.compile(
+    r"我的|我们(?:家|以前|平时)|(?:我|老人|长辈|爸爸|妈妈|家人|本人|他|她)(?:以前|曾经|年轻时|平时|通常|最爱|喜欢|爱好|的经历|的名字|怎么称呼)"
+    r"|(?:我|我们|家里)(?:那年|那次|那天|工作过|在哪里工作|在哪里上班)"
+    r"|(?:我(?:的)?|老人(?:的)?)(?:" + RELATIVES + r")|(?:已经|已)(?:确认|保存|分享)的(?:记忆|偏好)"
+)
+RECALL_ACT = re.compile(r"回忆(?:一下)?|帮我想起|(?:你(?:还)?记得|我记得|我不记得)|(?:已确认|已保存|已分享)的记忆")
 SUBJECTS = {"elder": r"我", "family": r"(?:我妈妈|我爸爸|我母亲|我父亲|我妈|我爸|老人)"}
 DECLARATIONS = {
     role: re.compile(subject + r'(?P<rest>[^，,、；;。:"“”\r\n]+)') for role, subject in SUBJECTS.items()
@@ -96,9 +102,10 @@ def candidate_scope(user: User):
 
 
 def memory_intent(question: str, *, accept_context=False):
-    if EPISODE_QUERY.search(question):
+    scoped = PERSONAL_SCOPE.search(question) or RECALL_ACT.search(question) or RELATION_QUERY.search(question)
+    if EPISODE_QUERY.search(question) and (scoped or re.search(r"那次|那天", question)):
         return ("家庭故事",)
-    if not INTENT.search(question) or not (accept_context or MEMORY_REQUEST.search(question)):
+    if not scoped or not INTENT.search(question) or not (accept_context or MEMORY_REQUEST.search(question)):
         return ()
     if re.search(r"喜欢|爱好|兴趣|京剧|听什么", question):
         return ("个人偏好",)

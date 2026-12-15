@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElDialog } from 'element-plus'
 import {
   ArrowLeft, ArrowRight, AudioLines, BookHeart, CalendarDays, Check,
-  ChevronRight, Coffee, Images, Mic, Moon, Pause, Phone,
+  ChevronRight, Coffee, Images, Mic, Moon, Music, Pause, Phone,
   Settings, Sparkles, Sun, Volume2,
 } from 'lucide-vue-next'
 import Brand from '../../components/common/Brand.vue'
@@ -90,7 +90,7 @@ function readTodayBrief() {
   if (reading.value === 'elder-home-brief') { stop(); return }
   const parts = [
     `${greeting.value}，${data.value.person.name}。`,
-    `现在是${today.value}${dayPeriod.value.label}${clockHour.value}点${clockMinute.value}分，您现在在家中，很安全。`,
+    `现在是${today.value}${dayPeriod.value.label}${clockHour.value}点${clockMinute.value}分。`,
   ]
   if (nextReminder.value) {
     parts.push(`接下来在${nextReminder.value.time}，安排是：${nextReminder.value.title}。`)
@@ -198,9 +198,6 @@ watch(view, async (current, previous) => {
             <Moon v-else :size="17" aria-hidden="true" />
             <span>{{ ui.dark ? '日间模式' : '夜间护眼' }}</span>
           </button>
-          <RouterLink :to="{ name: 'elder-room' }" class="elder-switch-btn">
-            🏡 3D 记忆客厅
-          </RouterLink>
           <RouterLink to="/login?role=family&switch=1" class="elder-switch-btn">
             {{ session.account?.demoSwitch ? '家属工作台' : '家属入口' }} <ChevronRight :size="16" />
           </RouterLink>
@@ -391,6 +388,7 @@ watch(view, async (current, previous) => {
             </div>
             <div class="elder-widget-foot">
               <button type="button" class="elder-foot-btn primary-btn" @click="view = 'memory'">查看记忆册</button>
+              <RouterLink :to="{ name: 'elder-finger-exercise' }" class="elder-foot-btn subtle-btn"><Music :size="16" aria-hidden="true" /> 手指操游戏</RouterLink>
               <button v-if="!mockMode" type="button" class="elder-foot-btn subtle-btn" @click="view = 'settings'"><Settings :size="16" /> 风格</button>
             </div>
           </section>

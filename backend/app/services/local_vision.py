@@ -28,9 +28,12 @@ ORIGIN = "http://127.0.0.1:8073"
 class LocalVision:
     mode = "local_model"
 
-    def __init__(self):
+    def __init__(self, origin: str = ORIGIN):
+        cleaned = (origin or ORIGIN).rstrip("/")
+        if not cleaned.startswith(("http://127.0.0.1:", "http://localhost:")):
+            raise ValueError("LocalVision origin must use loopback http://127.0.0.1 or http://localhost.")
         self.slot = BoundedSemaphore(1)
-        self.origin = ORIGIN
+        self.origin = cleaned
         self.alias = ALIAS
         self.model = MODEL
 
@@ -46,14 +49,32 @@ class LocalVision:
     def describe(self, image: bytes, question: str) -> VisionObservation:
         return self.analyze(image, question)
 
-    def analyze(self, image: bytes, question: str, *, baseline=False) -> VisionObservation:
+    def describe_object_color(self, image: bytes, subject: str) -> VisionObservation:
+        start = perf_counter()
+        tag = next((name for name, label in OBJECTS.items() if label == subject), None)
+        if tag is None:
+            return self.observation(start, reason="model_uncertain")
+        observed = self.analyze(image, "")
+        if observed.uncertain:
+            return observed
+        if observed.description != f"画面中像是有{subject}。":
+            return self.observation(start, reason="model_uncertain")
+        color = self.analyze(image, "", color_subject=tag)
+        if color.uncertain:
+            return color
+        return self.observation(start, color.description.replace("主要物品", subject, 1))
+
+    def analyze(self, image: bytes, question: str, *, baseline=False, color_subject: str | None = None) -> VisionObservation:
         start = perf_counter()
         if issue := quality_issue(image):
             return self.observation(start, reason=issue)
         if not self.slot.acquire(blocking=False):
             raise TimeoutError("Vision worker busy")
         try:
-            choices, prompt = question_choices(question)
+            choices, prompt = question_choices(question) if color_subject is None else (
+                COLORS, f"What is the color of the main {color_subject} visible in the photo? "
+                        "If it is absent or its color is unclear, answer unknown.",
+            )
             multiple = choices is OBJECTS and any(term in question.casefold() for term in (
                 "哪些", "多种", "两种", "两个", "几件", "objects", "both"
             ))

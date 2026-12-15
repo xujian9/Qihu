@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { errorMessage } from '../../api'
-import { experience } from '../../api/experience'
+import { experience, type ImageTurn, type PhotoSpeech } from '../../api/experience'
+import PerceptionSummary from '../../components/common/PerceptionSummary.vue'
 import { personal } from '../../api/personalMemory'
 import { onMemoryInvalidation } from '../../composables/memoryEvents'
 import { useSpeech } from '../../composables/speech'
 import { useStreamSpeech } from '../../composables/streamSpeech'
+import { useStreamAsr } from '../../composables/streamAsr'
+import { useCameraCapture } from '../../composables/cameraCapture'
 import { photoInvalidationKey } from '../../domain/photoInvalidation'
 import type { Account } from '../../types'
 import { useSession } from '../../stores/session'
@@ -18,9 +21,72 @@ const error = ref('')
 const busy = ref(false)
 const selectedImage = ref<File>()
 const question = ref('')
-const observation = ref<{ status: string; answer: string }>()
+const observation = ref<ImageTurn>()
 let imageConversation: string | undefined
 const vision = ref('')
+const photoLanguage = ref<PhotoSpeech['language']>()
+const voiceBusy = ref(false)
+const photoSpeech = ref<PhotoSpeech>()
+let voiceRound = 0
+let voiceRequest: AbortController | undefined
+let voiceEndpoint = ''
+const photoAsr = useStreamAsr({
+  partialTranscript() {},
+  speechEnded() {},
+  finalTranscript(round, original, dialect, token) {
+    if (round !== voiceRound) return
+    voiceBusy.value = false
+    if (!token || !original.trim() || !photoLanguage.value) {
+      error.value = '这次没有可核对的转写，请重新说一次或打字。'
+      return
+    }
+    if (dialect?.safetyNotice) error.value = dialect.safetyNotice
+    photoSpeech.value = { token, original, language: photoLanguage.value, confirmed: true }
+    question.value = (dialect?.normalized || original).slice(0, 300)
+  },
+  error(round, message) {
+    if (round !== voiceRound) return
+    voiceBusy.value = false
+    error.value = message
+  },
+}, () => voiceEndpoint)
+
+function cancelPhotoVoice() {
+  voiceRound++
+  voiceRequest?.abort()
+  voiceRequest = undefined
+  photoAsr.cancel()
+  voiceBusy.value = false
+  if (photoSpeech.value) question.value = ''
+  photoSpeech.value = undefined
+}
+
+async function startPhotoVoice() {
+  const account = session.account
+  const language = photoLanguage.value
+  if (!account?.elderId || !language || voiceBusy.value || busy.value || !photoAsr.supported) return
+  cancelPhotoVoice()
+  const request = new AbortController()
+  voiceRequest = request
+  voiceBusy.value = true
+  error.value = ''
+  try {
+    const conversation = props.conversationId || imageConversation || await personal.open(account, request.signal)
+    request.signal.throwIfAborted()
+    imageConversation = conversation
+    const prefix = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+    const params = new URLSearchParams({ language, photo_conversation_id: conversation })
+    voiceEndpoint = `${prefix}/elders/${encodeURIComponent(account.elderId)}/companion-media/asr-stream?${params}`
+    photoAsr.start(voiceRound)
+  } catch (reason) {
+    if (!request.signal.aborted) {
+      voiceBusy.value = false
+      error.value = errorMessage(reason)
+    }
+  } finally {
+    if (voiceRequest === request) voiceRequest = undefined
+  }
+}
 const voices = ref<Awaited<ReturnType<typeof experience.voices>>>([])
 const choice = ref('')
 const audioUrl = ref('')
@@ -36,6 +102,9 @@ let active: AbortController | undefined
 let authorizationCheck: ReturnType<typeof setTimeout> | undefined
 let authorizationRequest: AbortController | undefined
 const allowed = ['image/jpeg', 'image/png', 'image/webp']
+const camera = useCameraCapture()
+const cameraVideo = ref<HTMLVideoElement | null>(null)
+watch(cameraVideo, (el) => { camera.attach(el) })
 
 function stopPreview() {
   audioRequest?.abort()
@@ -94,6 +163,8 @@ async function preview() {
 }
 
 function clear() {
+  camera.stop()
+  cancelPhotoVoice()
   invalidateObservation()
   active?.abort()
   active = undefined
@@ -117,7 +188,7 @@ function invalidateObservation() {
 }
 
 onMemoryInvalidation((online) => {
-  if (!selectedImage.value) invalidateObservation()
+  if (!selectedImage.value) { cancelPhotoVoice(); invalidateObservation() }
   if (!ordinaryPreview.value) stopPreview()
   voices.value = []
   choice.value = ''
@@ -141,12 +212,14 @@ function continueObservation(account: Account, photoId: string, revision: string
 }
 
 function observeStorage(event: StorageEvent) { if (event.key === photoInvalidationKey && !selectedImage.value) invalidateObservation() }
-function hideObservation() { if (document.hidden && !selectedImage.value) invalidateObservation() }
-async function selectImage(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
+function hideObservation() {
+  if (document.hidden) {
+    camera.stop()
+    cancelPhotoVoice()
+    if (!selectedImage.value) invalidateObservation()
+  }
+}
+async function inspectFile(file: File) {
   clear()
   const account = session.account
   if (!account?.elderId) return
@@ -167,11 +240,23 @@ async function selectImage(event: Event) {
   } catch (reason) { if (active === request) error.value = errorMessage(reason) }
   finally { if (active === request) { active = undefined; busy.value = false } }
 }
+async function selectImage(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  await inspectFile(file)
+}
+async function captureCameraPhoto() {
+  const file = await camera.capture()
+  if (file) await inspectFile(file)
+}
 async function askAboutImage() {
   const account = session.account
   const file = selectedImage.value
   const photoId = props.familyPhotoId
-  if (!account?.elderId || (!file && !photoId) || !question.value.trim() || busy.value) return
+  if (!account?.elderId || (!file && !photoId) || !question.value.trim() || busy.value || voiceBusy.value) return
+  const spoken = photoSpeech.value
   invalidateObservation()
   const request = new AbortController()
   active = request
@@ -182,9 +267,10 @@ async function askAboutImage() {
     request.signal.throwIfAborted()
     imageConversation = conversation
     const answer = file
-      ? await experience.imageQuestion(account, file, question.value.trim(), request.signal, conversation)
-      : await experience.observePhoto(account, photoId!, question.value.trim(), request.signal, conversation)
+      ? await experience.imageQuestion(account, file, question.value.trim(), request.signal, conversation, spoken)
+      : await experience.observePhoto(account, photoId!, question.value.trim(), request.signal, conversation, spoken)
     if (active === request) {
+      if (spoken) cancelPhotoVoice()
       observation.value = answer
       if (!file && photoId && 'photo_version' in answer && typeof answer.photo_version === 'string') {
         continueObservation(account, photoId, answer.photo_version)
@@ -201,10 +287,16 @@ onMounted(() => {
   if (session.account?.elderId) void experience.media(session.account).then((data) => {
     vision.value = data.vision ?? ''
     localSpeech.value = data.speech === 'local_stream'
+    const languages = data.asr_languages ?? []
+    photoLanguage.value = session.data?.preferences.speechDialect === '粤语' && languages.includes('zh-HK')
+      ? 'zh-HK' : languages.includes('zh-CN') ? 'zh-CN' : languages.includes('zh-HK') ? 'zh-HK' : undefined
   }).catch(() => {})
 })
-function hideOrInvalidate() { if (!selectedImage.value) invalidateObservation() }
+function hideOrInvalidate() {
+  if (!selectedImage.value) { cancelPhotoVoice(); invalidateObservation() }
+}
 watch(() => props.familyPhotoId, hideOrInvalidate)
+watch(() => props.conversationId, clear)
 watch(() => session.epoch, clear)
 onBeforeUnmount(() => {
   clear(); stopPreview()
@@ -241,6 +333,16 @@ onBeforeUnmount(() => {
       <p>可以问画面里的物品或颜色。新选择的图片由栖护处理，不加入相册或长期记忆。</p>
       <label class="elder-secondary">选择一张照片<input type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择一张照片" @change="selectImage" /></label>
       <label class="elder-secondary">用设备拍一张照<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="用设备拍一张照" @change="selectImage" /></label>
+      <button v-if="camera.supported && camera.state.value === 'idle'" type="button" class="elder-secondary" :disabled="busy" @click="camera.start">打开实时取景拍照</button>
+      <div v-if="camera.state.value !== 'idle'" class="elder-camera-box">
+        <p role="status">摄像头仅用于当前取景拍照，不会自动录像，拍完或离开页面后立即关闭。</p>
+        <video ref="cameraVideo" class="elder-camera-video" autoplay playsinline muted aria-label="实时摄像头取景画面" />
+        <div class="elder-camera-actions">
+          <button type="button" class="elder-secondary" :disabled="camera.state.value !== 'live' || busy" @click="captureCameraPhoto">拍这一张</button>
+          <button type="button" class="elder-text" @click="camera.stop">关闭摄像头</button>
+        </div>
+      </div>
+      <p v-if="camera.error.value" role="alert">{{ camera.error.value }}</p>
       <p>设备支持时会打开相机。只有您确认的照片会发送。</p>
       <p v-if="busy" role="status">正在检查照片… <button class="elder-secondary" @click="clear">取消</button></p>
       <p v-if="error" role="alert">{{ error }}</p>
@@ -250,9 +352,22 @@ onBeforeUnmount(() => {
         <button class="elder-secondary" @click="clear">移除预览</button>
       </div>
       <form v-if="vision && (result || familyPhotoId)" class="form" @submit.prevent="askAboutImage">
+        <template v-if="photoLanguage && photoAsr.supported">
+          <button v-if="!voiceBusy" type="button" class="elder-secondary" :disabled="busy" @click="startPhotoVoice">
+            语音问这张照片（{{ photoLanguage === 'zh-HK' ? '粤语' : '普通话' }}）
+          </button>
+          <template v-else>
+            <small role="status">{{ photoAsr.capturing.value ? '正在听您说话…' : '正在连接或转写…' }}</small>
+            <button type="button" class="elder-secondary" :disabled="!photoAsr.canStop.value" @click="photoAsr.stop">停止并转写</button>
+            <button type="button" class="elder-secondary" @click="cancelPhotoVoice">取消语音</button>
+          </template>
+          <p v-if="photoSpeech">请核对下方的转写。确认发送前可以改字，也可以放弃这段转写。</p>
+          <button v-if="photoSpeech" type="button" class="elder-text" :disabled="busy" @click="cancelPhotoVoice">放弃转写，改用打字</button>
+        </template>
         <label>{{ result ? '想问这张照片什么？' : '想问家庭合照什么？' }}<input v-model="question" maxlength="300" required /></label>
-        <button class="elder-secondary" :disabled="busy">{{ busy ? '正在看看照片…' : '发送图片问题' }}</button>
+        <button class="elder-secondary" :disabled="busy || voiceBusy">{{ busy ? '正在看看照片…' : photoSpeech ? '确认转写并发送' : '发送图片问题' }}</button>
         <p v-if="observation" role="status">{{ observation.status === 'test_provider' ? '测试输出 · ' : observation.status === 'observed' ? 'AI 画面观察 · ' : '' }}{{ observation.answer }}</p>
+        <PerceptionSummary v-if="observation" :context="observation.context" />
       </form>
       <p v-if="!vision">图片问答暂不可用。您可以继续看看照片。</p>
       <RouterLink :to="{ name: 'elder-home' }" class="elder-text">回首页看家人确认的照片故事</RouterLink>
@@ -284,4 +399,7 @@ onBeforeUnmount(() => {
 .elder-media-section label { display: grid; max-width: 100%; gap: 6px; }
 .elder-media-section :is(input, audio) { max-width: 100%; }
 .elder-media-section img { width: min(100%, 560px); max-height: 460px; object-fit: contain; border-radius: 18px; border: 1px solid var(--elder-line, var(--line)); }
+.elder-camera-box { display: grid; gap: 10px; width: min(100%, 520px); }
+.elder-camera-video { width: 100%; max-height: 360px; border-radius: 18px; background: #141414; object-fit: cover; border: 1px solid var(--elder-line, var(--line)); }
+.elder-camera-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 </style>

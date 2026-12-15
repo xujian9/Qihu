@@ -33,6 +33,31 @@ const invite = ref<{ item: Contact; permission: 'self' | 'viewer' | 'manager'; t
 const inviteError = ref('')
 const inviting = ref(false)
 const copied = ref(false)
+const addingContact = ref(false)
+const newContact = ref({ name: '', relation: '本人', phone: '' })
+const contactError = ref('')
+const savingContact = ref(false)
+
+async function createContact() {
+  if (!session.account || !newContact.value.name.trim() || !newContact.value.relation.trim()) return
+  savingContact.value = true
+  contactError.value = ''
+  try {
+    await care.addContact(session.account, {
+      name: newContact.value.name.trim(),
+      relation: newContact.value.relation.trim(),
+      phone: newContact.value.phone.trim() || undefined,
+    })
+    addingContact.value = false
+    newContact.value = { name: '', relation: '本人', phone: '' }
+    await session.load()
+    feedback.show({ kind: 'success', title: '家庭联系人已添加，可点击「邀请」生成绑定码' })
+  } catch (error) {
+    contactError.value = errorMessage(error)
+  } finally {
+    savingContact.value = false
+  }
+}
 
 function edit() {
   person.value = { ...data.value.person }
@@ -130,6 +155,11 @@ async function save() {
 
         <div class="stack">
           <Panel title="家庭与紧急联系人" description="老人端可直接查看，已填号码支持一键拨号">
+            <template #actions>
+              <button v-if="!mockMode && session.account?.role === 'family'" type="button" class="btn secondary small" @click="contactError = ''; addingContact = true">
+                <UserPlus :size="14" />新增联系人
+              </button>
+            </template>
             <div v-if="data.contacts.length" class="contact-list">
               <article v-for="item in data.contacts" :key="item.id" class="contact-card">
                 <span class="contact-avatar" aria-hidden="true">{{ item.name.slice(0, 1) }}</span>
@@ -174,6 +204,15 @@ async function save() {
       </div>
     </div>
 
+    <Modal v-if="addingContact" title="新增家庭与绑定联系人" submit="保存联系人" :busy="savingContact" @close="addingContact = false" @submit="createContact">
+      <div class="form-grid">
+        <label>称呼 / 姓名<input v-model="newContact.name" required maxlength="30" placeholder="例如：林阿姨本人" /></label>
+        <label>关系<input v-model="newContact.relation" required maxlength="20" placeholder="例如：本人、女儿、儿子" /></label>
+      </div>
+      <label>联系电话（可选）<input v-model="newContact.phone" type="tel" maxlength="25" placeholder="留空也可以生成账号绑定邀请码" /></label>
+      <p v-if="contactError" class="inline-notice risk" role="alert">{{ contactError }}</p>
+    </Modal>
+
     <Modal v-if="invite" title="绑定照护账号" :submit="invite.token ? undefined : '生成邀请码'" :busy="inviting" @close="invite = undefined" @submit="generateInvite">
       <label v-if="!invite.token">授权身份<select v-model="invite.permission"><option value="self">老人本人</option><option value="viewer">只读家属</option><option value="manager">照护家属</option></select></label>
       <div v-else class="stack">
@@ -214,13 +253,13 @@ async function save() {
   height: 64px;
   flex: none;
   border-radius: 18px;
-  background: var(--accent-gradient);
+  background: linear-gradient(180deg, #252529 0%, #111113 100%);
   color: #ffffff;
   font-size: 26px;
   font-weight: 740;
-  box-shadow: var(--shadow-accent);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
 }
-:root.dark .profile-avatar { background: var(--accent-gradient); color: #06211f; }
+:root.dark .profile-avatar { background: #fafafa; color: #09090b; }
 .profile-identity { display: grid; gap: 7px; min-width: 0; }
 .profile-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .profile-title-row h1 { font-size: clamp(24px, 2.6vw, 32px); font-weight: 740; letter-spacing: -.03em; line-height: 1.15; }
@@ -260,7 +299,9 @@ async function save() {
   border-radius: 16px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
+  transition: border-color 160ms var(--ease-ui), background 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui);
 }
+.profile-memory-card:hover { background: var(--surface); border-color: var(--line-strong); box-shadow: var(--shadow-soft); }
 .profile-memory-head { display: flex; align-items: center; gap: 8px; }
 .profile-memory-head strong { flex: 1; min-width: 0; font-size: 14px; font-weight: 680; overflow-wrap: anywhere; }
 .profile-memory-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); flex: none; }
@@ -276,7 +317,9 @@ async function save() {
   border-radius: 16px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
+  transition: border-color 160ms var(--ease-ui), background 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui);
 }
+.contact-card:hover { background: var(--surface); border-color: var(--line-strong); box-shadow: var(--shadow-soft); }
 .contact-avatar {
   display: grid;
   place-items: center;

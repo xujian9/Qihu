@@ -94,11 +94,9 @@ export function useRealtimeVoice(
   }
 
   function keepPendingDraft() {
-    if (dialect.value) {
-      if (review.value && (state.value === 'CONFIRMING' || state.value === 'THINKING')) {
-        if (mustEditTranscript(dialect.value, review.value)) options.keepDraft(review.value, final.value, true)
-        else options.keepDraft(review.value, final.value)
-      }
+    if (review.value && (state.value === 'CONFIRMING' || state.value === 'THINKING')) {
+      if (mustEditTranscript(dialect.value, review.value)) options.keepDraft(review.value, final.value, true)
+      else options.keepDraft(review.value, final.value)
       return
     }
     const draft = state.value === 'THINKING' ? final.value : partial.value

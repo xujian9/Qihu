@@ -78,8 +78,14 @@ def test_same_conversation_rejects_overlap_and_releases_after_reply(world):  # n
         assert model.entered.wait(5)
         response = request(elder, "POST", turn, 409, json={"text": "你好", "allow_model": True}).json()
         assert response["error"]["code"] == "turn_in_progress"
-        urgent = request(elder, "POST", turn, json={"text": "我突然胸痛，呼吸困难。"}).json()
+        urgent = request(elder, "POST", turn, json={"text": "你好", "speech": {
+            "original": "我突然胸痛，呼吸困难。", "language": "zh-CN", "confirmed": False, "source": "server",
+        }}).json()
         assert urgent["status"] == "needs_clinician" and not urgent["evidence"]
+        context = urgent["context"]
+        task, = context["tasks"]
+        assert context["safety"] == "blocked" and task["intent"] == "safety"
+        assert task["request_event_ids"] == [context["perception_events"][0]["event_id"]]
         assert len(model.calls) == 1
     finally:
         model.release.set()

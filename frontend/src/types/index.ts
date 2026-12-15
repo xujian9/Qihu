@@ -54,7 +54,7 @@ export interface Workspace {
   recordings: Recording[]
   preferences: Preferences
   audit: Audit[]
-  users: { id: Role; name: string; enabled: boolean }[]
+  users: { id: string; role?: Role; name: string; enabled: boolean }[]
   trends: ActivityPoint[]
   careRecords?: Pick<CareEvent, 'id' | 'title' | 'detail' | 'time' | 'level'>[]
   todayConversations?: number
@@ -77,4 +77,4 @@ export type Command =
   | { type: 'preferences'; value: Partial<Preferences> }
   | { type: 'run.create'; config: RunConfig }
   | { type: 'dataset.add'; name: string; count: number; description: string }
-  | { type: 'user.toggle'; id: Role }
+  | { type: 'user.toggle'; id: string }

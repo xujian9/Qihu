@@ -7,13 +7,13 @@ from base64 import b64encode
 from time import perf_counter
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Request, WebSocket
+from fastapi import APIRouter, Query, Request, WebSocket
 from fastapi.responses import StreamingResponse
 from pydantic import StringConstraints
 from starlette.websockets import WebSocketDisconnect
 
 from app.agents.care_graph import safety
-from app.api.memory import self_access
+from app.api.memory import conversation_access, self_access
 from app.core.errors import Problem
 from app.dependencies.security import COOKIE, DB, Actor, principal, rate_limit, redis_call
 from app.repositories.ownership import elder_access
@@ -21,6 +21,7 @@ from app.schemas.contracts import Input
 from app.services.dialect_asr import CANTONESE, transcript_warning
 from app.services.dialect_metrics import record_result
 from app.services.dialect_text import NORMALIZER, normalize_cantonese
+from app.services.photo_speech import issue
 
 NO_CACHE = {"X-Accel-Buffering": "no", "Cache-Control": "no-store"}
 
@@ -71,7 +72,8 @@ def speech_stream(elder_id: str, body: ReadAloud, request: Request, db: DB, user
 
 
 @router.websocket("/asr-stream")
-async def asr_stream(websocket: WebSocket, elder_id: str, language: Literal["zh-CN", "zh-HK", "en-US"] = "zh-CN"):
+async def asr_stream(websocket: WebSocket, elder_id: str, language: Literal["zh-CN", "zh-HK", "en-US"] = "zh-CN",
+                     photo_conversation_id: Annotated[str | None, Query(max_length=36)] = None):
     provider = getattr(websocket.app.state, "stream_asr", None)
     if (websocket.headers.get("origin") not in websocket.app.state.settings.cors_origins or not provider
             or language not in getattr(provider, "languages", ("zh-CN", "zh-HK", "en-US"))):
@@ -84,6 +86,8 @@ async def asr_stream(websocket: WebSocket, elder_id: str, language: Literal["zh-
                 await websocket.close(code=1008)
                 return
             elder_access(db, user, elder_id)
+            if photo_conversation_id is not None:
+                conversation_access(db, user, elder_id, photo_conversation_id)
             rate_limit(websocket, "stream_asr", 12)
             user_id, sid = user.id, websocket.state.sid
     except Problem:
@@ -91,6 +95,15 @@ async def asr_stream(websocket: WebSocket, elder_id: str, language: Literal["zh-
         return
     await websocket.accept()
     started = perf_counter()
+
+    def receipt(text):
+        if photo_conversation_id is None:
+            return {}
+        with websocket.app.state.sessions() as db:
+            self_access(db, user, elder_id)
+            conversation_access(db, user, elder_id, photo_conversation_id)
+        return issue(websocket.app.state.cache, (user_id, sid, elder_id, photo_conversation_id), text, language)
+
     try:
         async with asyncio.timeout(35), provider.open(language) as recognizer:
             previous = ""
@@ -127,7 +140,7 @@ async def asr_stream(websocket: WebSocket, elder_id: str, language: Literal["zh-
                                 details["safety_level"] = guided["status"]
                     if language == CANTONESE:
                         record_result(websocket.app.state.cache, elder_id, "recognized" if final else "empty")
-                    await websocket.send_json({"type": "final", "text": final, **details,
+                    await websocket.send_json({"type": "final", "text": final, **details, **receipt(final),
                                                "finalize_ms": round((perf_counter() - finish_started) * 1000),
                                                "elapsed_ms": round((perf_counter() - started) * 1000)})
                     break
@@ -141,7 +154,7 @@ async def asr_stream(websocket: WebSocket, elder_id: str, language: Literal["zh-
                     await websocket.close(code=1008)
                     return
                 if final := getattr(recognizer, "endpoint_text", ""):
-                    await websocket.send_json({"type": "final", "text": final[:300], "endpoint": "silence",
+                    await websocket.send_json({"type": "final", "text": final[:300], "endpoint": "silence", **receipt(final),
                                                "elapsed_ms": round((perf_counter() - started) * 1000)})
                     break
                 if partial != previous:

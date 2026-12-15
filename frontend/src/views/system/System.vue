@@ -9,6 +9,7 @@ import Modal from '../../components/common/Modal.vue'
 import ListControls from '../../components/common/ListControls.vue'
 import EmptyState from '../../components/common/EmptyState.vue'
 import Pager from '../../components/common/Pager.vue'
+import { mockMode } from '../../api'
 import { useList } from '../../composables/list'
 import { useSession } from '../../stores/session'
 import type { Role } from '../../types'
@@ -20,15 +21,18 @@ const audit = computed(() => data.value.audit)
 const admin = computed(() => session.account?.role === 'admin')
 const retention = ref(data.value.preferences.retainDays)
 const maintenance = ref(data.value.preferences.maintenance)
-const changing = ref<Role>()
+const changing = ref<string>()
 const deleting = ref(false)
 const { query, filter, descending, page, pages, rows, count } = useList(audit, { haystack: (item) => item.actor + item.action, sort: (item) => item.time, size: 8 })
 const title = computed(() => String(route.meta.title))
 const names: Record<Role, string> = { elder: '老人', family: '家属', admin: '管理员' }
+function roleLabel(item: { id: string; role?: Role }) {
+  return item.role ? names[item.role] : (names[item.id as Role] ?? item.id)
+}
 watch(data, (value) => { retention.value = value.preferences.retainDays; maintenance.value = value.preferences.maintenance })
 
 async function toggle() {
-  if (changing.value && await session.change({ type: 'user.toggle', id: changing.value }, '演示登录状态已更新')) changing.value = undefined
+  if (changing.value && await session.change({ type: 'user.toggle', id: changing.value }, mockMode ? '演示登录状态已更新' : '账号状态已更新')) changing.value = undefined
 }
 async function deletion() {
   if (await session.change({ type: 'preferences', value: { deletionRequested: true } }, '删除请求已登记')) deleting.value = false
@@ -38,7 +42,7 @@ function exportData() {
   const url = URL.createObjectURL(new Blob([JSON.stringify({ person, contacts, memories, reminders, preferences }, null, 2)], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'qihu-home-demo.json'
+  link.download = mockMode ? 'qihu-home-demo.json' : 'qihu-home-export.json'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
@@ -46,10 +50,10 @@ function exportData() {
 
 <template>
   <div class="stack">
-    <PageHeader :title="title" :description="title === '账号管理' ? '控制本机各演示身份的登录状态。' : title === '操作日志' ? '查看工作台中的关键操作与审计记录。' : '管理数据保留策略、个人资料导出与隐私合规选项。'" />
+    <PageHeader :title="title" :description="title === '账号管理' ? (mockMode ? '控制本机各演示身份的登录状态。' : '管理系统账号的启用与停用状态。') : title === '操作日志' ? '查看工作台中的关键操作与审计记录。' : '管理数据保留策略、个人资料导出与隐私合规选项。'" />
 
-    <Panel v-if="title === '账号管理'" title="演示账号">
-      <div v-for="item in data.users" :key="item.id" class="record"><span class="avatar">{{ item.name.slice(0, 1) }}</span><div class="record-main"><strong>{{ item.name }}</strong><p>{{ names[item.id] }}</p></div><Tag :tone="item.enabled ? 'ok' : 'neutral'">{{ item.enabled ? '已启用' : '已停用' }}</Tag><button v-if="item.id !== 'admin'" class="link-text" @click="changing = item.id">{{ item.enabled ? '停用' : '启用' }}</button></div>
+    <Panel v-if="title === '账号管理'" :title="mockMode ? '演示账号' : '系统账号'">
+      <div v-for="item in data.users" :key="item.id" class="record"><span class="avatar">{{ item.name.slice(0, 1) }}</span><div class="record-main"><strong>{{ item.name }}</strong><p>{{ roleLabel(item) }}</p></div><Tag :tone="item.enabled ? 'ok' : 'neutral'">{{ item.enabled ? '已启用' : '已停用' }}</Tag><button v-if="item.role !== 'admin' && item.id !== 'admin'" class="link-text" @click="changing = item.id">{{ item.enabled ? '停用' : '启用' }}</button></div>
     </Panel>
 
     <Panel v-else-if="title === '操作日志'" title="操作记录">
@@ -109,7 +113,7 @@ function exportData() {
       </Panel>
     </div>
 
-    <Modal v-if="changing" title="更改演示账号状态" submit="确认修改" :busy="session.saving" @close="changing = undefined" @submit="toggle"><p>更新后，{{ names[changing] }}身份的本机登录权限会发生变化。</p></Modal>
+    <Modal v-if="changing" :title="mockMode ? '更改演示账号状态' : '更改账号状态'" submit="确认修改" :busy="session.saving" @close="changing = undefined" @submit="toggle"><p>更新后，{{ data.users.find((u) => u.id === changing)?.name ?? changing }}的登录权限会发生变化。</p></Modal>
     <Modal v-if="deleting" title="申请删除资料" submit="登记申请" :busy="session.saving" @close="deleting = false" @submit="deletion"><p>在本机登记一条演示请求，真实数据删除服务待接入。</p></Modal>
   </div>
 </template>
@@ -129,7 +133,9 @@ function exportData() {
   border-radius: 16px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
+  transition: border-color 160ms var(--ease-ui), background 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui);
 }
+.privacy-action-card:hover { background: var(--surface); border-color: var(--line-strong); box-shadow: var(--shadow-soft); }
 .privacy-action-card strong { display: block; font-size: 14px; font-weight: 660; }
 .privacy-action-card p { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 </style>

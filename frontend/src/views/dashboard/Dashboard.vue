@@ -182,6 +182,14 @@ async function markReminder(item: Reminder) {
       </RouterLink>
     </section>
 
+    <!-- Quick Action Rail: 4 High-Frequency Shortcuts Above the Fold -->
+    <nav class="quick-rail" aria-label="高频照护快捷入口">
+      <RouterLink class="quick-link" to="/family/memories"><span class="quick-link-copy"><span class="quick-icon-box"><Brain :size="14" /></span>核实家庭记忆</span><ArrowRight :size="15" /></RouterLink>
+      <RouterLink class="quick-link" to="/family/album"><span class="quick-link-copy"><span class="quick-icon-box"><Images :size="14" /></span>家庭相册管理</span><ArrowRight :size="15" /></RouterLink>
+      <RouterLink class="quick-link" to="/family/sensors"><span class="quick-link-copy"><span class="quick-icon-box"><ShieldCheck :size="14" /></span>多模态感知授权</span><ArrowRight :size="15" /></RouterLink>
+      <button type="button" class="quick-link" @click="showReminder = true"><span class="quick-link-copy"><span class="quick-icon-box"><Clock3 :size="14" /></span>新建生活提醒</span><ArrowRight :size="15" /></button>
+    </nav>
+
     <!-- Row 2: Above-the-Fold Main Focus (Activity Trend + Today's Agenda) -->
     <div class="dashboard-grid">
       <Panel title="居家活动趋势" :description="mockMode ? '每日活动与陪伴时长 · 演示数据' : '每日家属登记的活动时长'">
@@ -240,8 +248,8 @@ async function markReminder(item: Reminder) {
       </Panel>
     </div>
 
-    <!-- Row 3: Care Records & Quick Actions -->
-    <div class="dashboard-grid">
+    <!-- Row 3: Balanced 1:1 Care Records & Companion Dynamics -->
+    <div class="two-col dash-row-balanced">
       <Panel title="最近照护记录" :description="pending.length ? pending.length + ' 项待家属核实' : '近期照护与安全记录'">
         <template #actions><RouterLink to="/family/alerts" class="link-text">预警中心 <ChevronRight :size="16" /></RouterLink></template>
         <RouterLink v-for="item in careRecords.slice(0, 4)" :key="item.id" to="/family/alerts" class="record record-link">
@@ -252,25 +260,22 @@ async function markReminder(item: Reminder) {
         <EmptyState v-if="!careRecords.length" title="暂无照护记录" />
       </Panel>
 
-      <Panel title="陪伴动态与快捷操作" description="最近一次陪伴摘要与高频入口">
-        <template #actions><RouterLink to="/family/voice-consents#conversation-records" class="link-text">对话记录 <ChevronRight :size="16" /></RouterLink></template>
-        <div v-if="data.chats[0]" class="dash-chat-preview">
-          <div class="dash-chat-head">
-            <span class="icon-box"><Headphones :size="16" /></span>
-            <div class="dash-chat-meta">
-              <span class="dash-chat-kicker">老人提问 · {{ data.chats[0].topic }} · {{ data.chats[0].time }}</span>
-              <strong>“{{ data.chats[0].question }}”</strong>
+      <Panel title="最近陪伴动态" :description="data.chats.length ? `近 ${Math.min(2, data.chats.length)} 条老人端陪伴对话摘要` : '老人与 AI 陪伴助手的互动摘要'">
+        <template #actions><RouterLink to="/family/voice-consents#conversation-records" class="link-text">全部对话 <ChevronRight :size="16" /></RouterLink></template>
+        <div v-if="data.chats.length" class="dash-chat-stack">
+          <div v-for="chat in data.chats.slice(0, 2)" :key="chat.id" class="dash-chat-preview">
+            <div class="dash-chat-head">
+              <span class="icon-box"><Headphones :size="16" /></span>
+              <div class="dash-chat-meta">
+                <span class="dash-chat-kicker">老人提问 · {{ chat.topic }} · {{ chat.time }}</span>
+                <strong>“{{ chat.question }}”</strong>
+              </div>
+              <Mic :size="15" class="muted" />
             </div>
-            <Mic :size="15" class="muted" />
+            <p v-if="chat.answer" class="dash-chat-answer"><span>AI 陪伴：</span>{{ chat.answer }}</p>
           </div>
-          <p v-if="data.chats[0].answer" class="dash-chat-answer"><span>AI 陪伴：</span>{{ data.chats[0].answer }}</p>
         </div>
-        <div class="quick-list">
-          <RouterLink class="quick-link" to="/family/memories"><span class="quick-link-copy"><span class="quick-icon-box"><Brain :size="14" /></span>核实家庭记忆</span><ArrowRight :size="15" /></RouterLink>
-          <RouterLink class="quick-link" to="/family/album"><span class="quick-link-copy"><span class="quick-icon-box"><Images :size="14" /></span>家庭相册管理</span><ArrowRight :size="15" /></RouterLink>
-          <RouterLink class="quick-link" to="/family/sensors"><span class="quick-link-copy"><span class="quick-icon-box"><ShieldCheck :size="14" /></span>多模态感知授权</span><ArrowRight :size="15" /></RouterLink>
-          <button class="quick-link" @click="showReminder = true"><span class="quick-link-copy"><span class="quick-icon-box"><Clock3 :size="14" /></span>新建生活提醒</span><ArrowRight :size="15" /></button>
-        </div>
+        <EmptyState v-else title="还没有陪伴对话" detail="老人与陪伴助手聊天后，对话摘要会显示在这里。" />
       </Panel>
     </div>
 
@@ -297,31 +302,20 @@ async function markReminder(item: Reminder) {
   align-items: center;
   justify-content: space-between;
   gap: 18px 24px;
-  padding: 24px 28px;
+  padding: 22px 26px;
   margin-bottom: 18px;
   border-radius: 26px;
   background:
-    radial-gradient(ellipse 46% 95% at 0% 0%, rgba(15, 92, 86, 0.085), transparent 64%),
-    radial-gradient(ellipse 40% 85% at 100% 100%, rgba(201, 122, 43, 0.07), transparent 64%),
+    radial-gradient(ellipse 52% 95% at 0% 0%, rgba(5, 150, 105, 0.055), transparent 62%),
     var(--surface);
-  border: 1px solid rgba(15, 92, 86, 0.12);
-  box-shadow: var(--shadow), var(--glass-highlight);
-}
-.dash-banner::before {
-  content: "";
-  position: absolute;
-  inset: 0 18% auto 18%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(15, 92, 86, 0.42), rgba(201, 122, 43, 0.4), transparent);
-  pointer-events: none;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025), 0 12px 32px -10px rgba(0, 0, 0, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 :root.dark .dash-banner {
   background:
-    radial-gradient(ellipse 46% 95% at 0% 0%, rgba(45, 212, 191, 0.12), transparent 64%),
-    radial-gradient(ellipse 40% 85% at 100% 100%, rgba(245, 176, 86, 0.08), transparent 64%),
+    radial-gradient(ellipse 52% 95% at 0% 0%, rgba(52, 211, 153, 0.08), transparent 62%),
     var(--surface);
-  border-color: rgba(45, 212, 191, 0.18);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .dash-banner-main { flex: 1 1 380px; min-width: 0; }
 .dash-avatar-ring {
@@ -358,17 +352,28 @@ async function markReminder(item: Reminder) {
 
 .kpi-num-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .kpi-sparkbars { display: flex; align-items: flex-end; gap: 4px; height: 32px; padding-bottom: 2px; }
-.kpi-sparkbars span { width: 5.5px; border-radius: 999px; background: rgba(15, 92, 86, 0.22); transition: height 280ms var(--ease-ui), background 180ms; }
-.kpi-sparkbars span.is-last { background: var(--accent-gradient); }
-:root.dark .kpi-sparkbars span { background: rgba(45, 212, 191, 0.24); }
-.kpi-alert-hot { background: linear-gradient(180deg, rgba(254, 245, 228, 0.72) 0%, transparent 100%); }
-:root.dark .kpi-alert-hot { background: linear-gradient(180deg, rgba(245, 158, 11, 0.11) 0%, transparent 100%); }
+.kpi-sparkbars span { width: 5px; border-radius: 999px; background: var(--line-strong); transition: height 280ms var(--ease-ui), background 180ms; }
+.kpi-sparkbars span.is-last { background: var(--ink); }
+.kpi-alert-hot { background: linear-gradient(180deg, rgba(254, 252, 232, 0.55) 0%, transparent 100%); }
+:root.dark .kpi-alert-hot { background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, transparent 100%); }
 
 .chart-summary-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; margin-bottom: 4px; }
 .chart-delta.is-up { background: var(--ok-bg); color: var(--ok-ink); }
 .chart-peak { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chart-peak strong { color: var(--ink); font-weight: 700; }
 
+.quick-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.quick-rail .quick-link {
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.dash-row-balanced { margin-top: 16px; align-items: stretch; }
+.dash-chat-stack { display: grid; gap: 12px; }
 .dash-chat-kicker { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
 .dash-chat-answer span { font-weight: 660; color: var(--ink); }
 
@@ -389,7 +394,7 @@ async function markReminder(item: Reminder) {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: conic-gradient(var(--accent) 0%, var(--accent-mid) var(--ring-pct), var(--line-strong) var(--ring-pct), var(--line-strong) 100%);
+  background: conic-gradient(var(--ink) 0%, var(--ink) var(--ring-pct), var(--line-strong) var(--ring-pct), var(--line-strong) 100%);
 }
 .agenda-ring span {
   width: 36px;
@@ -422,8 +427,14 @@ async function markReminder(item: Reminder) {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@media (max-width: 970px) {
+  .quick-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 820px) {
   .dash-banner { padding: 18px; }
   .dash-banner-side { justify-items: start; width: 100%; }
+}
+@media (max-width: 520px) {
+  .quick-rail { grid-template-columns: 1fr; }
 }
 </style>

@@ -7,7 +7,7 @@ import { transport } from './transport'
 import { medicalKnowledge } from './medicalKnowledge'
 
 const storageKey = 'qihu-p0-workspace-v2'
-export const mockMode = (import.meta.env.VITE_API_MODE || (import.meta.env.MODE === 'p1' ? 'api' : 'mock')) === 'mock'
+export const mockMode = import.meta.env.VITE_API_MODE === 'mock'
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 240))
 const researchCommands = new Set(['document.add', 'document.review', 'document.remove', 'run.create', 'run.queue', 'dataset.add'])
 const researchByAccount = new Map<string, Workspace>()

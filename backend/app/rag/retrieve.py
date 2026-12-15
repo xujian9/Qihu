@@ -72,7 +72,7 @@ CARE_CUES = tuple(
             r"洗澡|沐浴|穿[衣脫脱]|换衣|bath|shower|dress",
             r"拒絕|拒绝|不肯|不願|不愿|不想洗|抗拒|抵触|照护.{0,6}配合|behavio[u]?r|resist|refus|distress|trigger",
             r"(?:早|中|晚|后|進展|进展)期|[階阶]段|stag(?:e|es)|progress",
-            r"作息|时间表|時間表|日程|规律|規律|活动|活動|routin|activit|timetable",
+            r"作息|时间表|時間表|日程|规律|規律|活动|活動|[时時][间間]定[向导導]|[现現][实實][导導]向|[时時][钟鐘]|日[历曆]|白天|黑夜|日[头頭]|夜晚|年份|日期|起床|散步|routin|activit|timetable|clock|calendar|orient",
             r"自理|自己做|自己完成|独立|獨立|家[务務]|视觉.{0,4}(?:提示|线索)|independen|abilities|maintain skills",
             r"如廁|如厕|厕所|廁所|洗手[間间]|失禁|小便|toilet|continence",
             r"用餐|吃饭|吃飯|進食|进食|喂食|餵食|用膳|mealtim|food|eating|meal",
@@ -118,6 +118,18 @@ CARE_FACETS = tuple(
             r"圖示|图示|圖畫|图画|視覺|视觉|標記|标记|signs|visual",
             r"圖[示畫]|图[示画]|相片|洗手間提示|洗手间提示|標記|标记|标识|標識|\b(?:signs?|labels?)\b",
         ),
+        (
+            r"[时時][钟鐘]|日[历曆]|月[历曆]|[现現][实實][导導]向|[时時][间間]定[向导導]|clock|calendar|orient",
+            r"[时時][钟鐘]|日[历曆]|月[历曆]|[现現][实實][导導]向|clock|calendar|orient",
+        ),
+        (
+            r"白天|黑夜|日[头頭]|夜晚|光[线線]|照明|daylight|lighting",
+            r"光[线線]|照明|白天|黑夜|日[间間]|夜[间間]|light|dark|daylight",
+        ),
+        (
+            r"幻[觉覺]|妄想|被偷|偷[东東]西|焦躁|[发發]脾[气氣]|大喊|hallucinat|delusion|paranoi|agitat",
+            r"幻[觉覺]|妄想|焦[虑慮躁]|情绪|情緒|安[抚撫慰]|转移注意|hallucinat|delusion|paranoi|agitat|calm|reassur",
+        ),
     )
 )
 COMM_CUES = tuple(
@@ -126,12 +138,12 @@ COMM_CUES = tuple(
         COMM_TOPICS,
         (
             r"沟通|溝通|谈话|對話|对话|说话|短句|聆听|倾听|提问|选择|选项|指令|一次说|communicat|conversation|short sentences",
-            r"重复|重複|反复|反覆|一直问|總是問|总是问|又问|刚问|忘记|記不住|反覆提問|repeat|forget|same question",
-            r"安[抚撫慰]|情[绪緒]|不安|[担擔]心|焦[虑慮]|受挫|抱怨|平和|reassur|upset|distress|emotion|anxi",
+            r"重复|重複|反复|反覆|一直问|總是問|总是问|又问|刚问|忘记|記不住|记不住|記唔住|成日[问問]|同[一]?[个個][问問][题題]|反覆提問|repeat|forget|same question",
+            r"安[抚撫慰]|情[绪緒]|不安|[担擔]心|焦[虑慮]|焦躁|受挫|抱怨|平和|幻[觉覺]|妄想|被偷|偷[东東]西|偷佢|我要回家|[发發]脾[气氣]|大喊|好[惊驚]|害怕|恐[惧懼]|reassur|upset|distress|emotion|anxi|hallucinat|delusion|paranoi|agitat",
             r"非[语語]言|肢[体體]|表情|眼神|手[势勢]|点头|點頭|示范|gesture|facial|body language|non.verbal",
             r"理解|表达|表達|找[词詞字]|想不起.{0,5}[词詞]|听不懂|没听懂|換[詞说說]|换[词说]|改述|說不出|说不出|word.find|understand|rephras|speech",
             r"(?:早|中|晚|后|後)期|[阶階]段|[进進][展程]|stag(?:e|es)|progress|later",
-            r"回[忆憶]|[怀懷][旧舊緬]|老[照片相]|旧[照片相]|舊[照片相]|相[册冊片]|故[事]|reminisc|past memor|album|old photo",
+            r"回[忆憶]|[怀懷][旧舊緬]|老[照片相]|旧[照片相]|舊[照片相]|相[册冊片簿]|故[事]|往事|以前|老歌|[戏戲]曲|[音]?[乐樂]|[时時][钟鐘]|日[历曆]|月[历曆]|[现現][实實][导導]向|[时時][间間]定[向导導]|reminisc|past memor|album|old photo|music|clock|calendar|orient",
             r"[听聽]力|[听聽][觉覺]|助[听聽]|[视視]力|[视視][觉覺]障|看不[清见見]|眼镜|眼鏡|方言|母[语語]|"
             r"熟悉的[语語]言|hearing|eyesight|sight loss|glasses|dialect|first language",
         ),
@@ -144,7 +156,7 @@ COMM_FACETS = tuple(
         (r"方言|母[语語]|first language|dialect", r"first language|mother tongue|native language|母[语語]|方言"),
         (r"[听聽]力|助[听聽]|hearing", r"[听聽][力覺觉]|助[听聽]|hearing|background noise"),
         (r"[视視]力|看不清|眼镜|sight|glasses", r"[视視][力覺觉]|眼[镜鏡]|sight|glasses|contrast|light levels"),
-        (r"照片|相[册冊片]|舊物|旧物|album|old photo", r"相[册冊片]|[旧舊].{0,4}[物照]|photo|reminisc"),
+        (r"照片|相[册冊片簿]|舊物|旧物|album|old photo", r"相[册冊片簿]|[旧舊].{0,4}[物照]|photo|reminisc"),
         (r"换[词说]|換[詞說]|改述|听[不没]懂|没听懂|rephras", r"different words|rephras|[改換换].{0,4}[說说詞词]"),
         (r"找[词詞字]|想不起.{0,5}[词詞]|find.{0,10}word", r"[找換换].{0,4}[詞词]|right word|find.{0,10}word"),
         (r"重复|重複|反复|反覆|一直问|总是问|repeat|same question", r"重[复複]|反[复覆]|repeat|same question"),
@@ -165,6 +177,14 @@ COMM_FACETS = tuple(
         ),
         (r"選項|选项|选[择擇]|choices", r"多于两个|多於兩個|提供選擇|选[择擇]|simple choices|two options"),
         (r"回[忆憶]|往事|从前|reminisc", r"舊相片|旧相片|舊物|旧物|昔日|reminisc|past memories"),
+        (
+            r"[时時][钟鐘]|日[历曆]|月[历曆]|[现現][实實][导導]向|[时時][间間]定[向导導]|clock|calendar|orient",
+            r"[时時][钟鐘]|日[历曆]|月[历曆]|[现現][实實][导導]向|clock|calendar|orient",
+        ),
+        (
+            r"幻[觉覺]|妄想|被偷|偷[东東]西|偷佢|我要回家|焦躁|[发發]脾[气氣]|大喊|hallucinat|delusion|paranoi|agitat",
+            r"幻[觉覺]|妄想|焦[虑慮躁]|情绪|情緒|安[抚撫慰]|安全感|转移注意|hallucinat|delusion|paranoi|agitat|calm|reassur|comfort",
+        ),
     )
 )
 WRITTEN_CUE = re.compile(r"写下来|写下|写在|便签|字条|记下来|write.{0,8}(?:down|answer)", re.I)

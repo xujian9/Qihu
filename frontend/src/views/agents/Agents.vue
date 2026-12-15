@@ -135,20 +135,13 @@ function selectTask(id: string) {
 .agent-cap-card {
   display: grid;
   gap: 8px;
-  padding: 18px 20px;
+  padding: 16px 18px;
   border-radius: 18px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
-  border-top: 2px solid rgba(15, 92, 86, 0.28);
-  transition: transform 180ms var(--ease-ui), border-color 180ms, background 180ms, box-shadow 180ms;
+  transition: border-color 160ms var(--ease-ui), background 160ms var(--ease-ui), box-shadow 160ms var(--ease-ui), transform 160ms var(--ease-ui);
 }
-.agent-cap-card:hover {
-  background: var(--surface);
-  border-color: rgba(15, 92, 86, 0.28);
-  border-top-color: var(--accent);
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-2px);
-}
+.agent-cap-card:hover { background: var(--surface); border-color: var(--line-strong); box-shadow: var(--shadow-soft); transform: translateY(-1px); }
 .agent-cap-head { display: flex; align-items: center; gap: 10px; }
 .agent-cap-head strong { flex: 1; font-size: 15px; font-weight: 680; }
 .agent-cap-card p { color: var(--muted); font-size: 13px; line-height: 1.55; }

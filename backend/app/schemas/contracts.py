@@ -203,6 +203,18 @@ class SpeechTurn(Input):
     source: Literal["browser", "server", "unspecified"] = "unspecified"
 
 
+class PhotoSpeech(Input):
+    token: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")]
+    original: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    language: Literal["zh-CN", "zh-HK", "en-US"]
+    confirmed: Literal[True]
+
+
+class PhotoQuestion(Input):
+    text: Body
+    speech: PhotoSpeech | None = None
+
+
 class TextTurn(Input):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
     propose_memory: bool = False
@@ -212,6 +224,7 @@ class TextTurn(Input):
     video_session_id: Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_-]{32}$")] | None = None
     dialect_original: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] | None = None
     speech: SpeechTurn | None = None
+    client_turn_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")] | None = None
 
 
 class Note(Input):

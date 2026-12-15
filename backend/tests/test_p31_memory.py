@@ -259,6 +259,8 @@ def test_inflight_model_output_discarded_after_revoke(world):
         pending.join(12)
     assert response[0]["status"] == "memory_changed"
     assert not response[0]["evidence"] and "京剧" not in response[0]["answer"]
+    assert response[0]["context"]["reply"]["delivery"] == "fallback"
+    assert all(not task["evidence_ids"] for task in response[0]["context"]["tasks"])
     assert recall(elder, path, "京剧") == []
 
 

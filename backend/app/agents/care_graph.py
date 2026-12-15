@@ -18,8 +18,14 @@ from app.core.errors import Problem
 from app.rag.citation_rules import query_relations
 from app.rag.query_work import QueryWork, TurnCancelled, active_work
 from app.rag.unified import planned_parts, preflight
-from app.services.companion_fallback import COLLOQUIAL_BREATHING, HEALTH_CONTEXT, wellbeing_check, wellbeing_followup
-from app.services.companion_quality import PLAN_COMMAND, STORY_CHARACTER_QUERY, boundary_reply
+from app.services.companion_fallback import (
+    COLLOQUIAL_BREATHING,
+    HEADACHE_CONTEXT,
+    HEALTH_CONTEXT,
+    wellbeing_check,
+    wellbeing_followup,
+)
+from app.services.companion_quality import PLAN_COMMAND, STORY_CHARACTER_QUERY, boundary_reply, creative_story_request
 from app.services.companion_routing import (
     COMPANION_CONTINUATION,
     FOCUSED_FOLLOWUP,
@@ -34,6 +40,7 @@ from app.services.companion_routing import (
     ordinary_topic,
     resolve_memory_reference,
     route,
+    story_character_change,
 )
 from app.services.dialect_asr import transcript_warning
 from app.services.dialect_text import (
@@ -92,6 +99,7 @@ class State(TypedDict, total=False):
     plan_notice: str
     companionship_notice: str
     social_tasks: list[str]
+    creative_tasks: list[str]
     clarification_tasks: list[str]
     plan_tasks: list[str]
     memory_evidence: dict[str, list[str]]
@@ -139,6 +147,8 @@ def subquestion_results(state):
     if blocked or reply["status"] in {"clarify_symptoms", "clarify_transcript", "private_content", "contact_family"}:
         refused = reply["status"] == "private_content" or bool(blocked and reply["status"] != "contact_family")
         return [task_record("safety", state["question"], "safety_refused" if refused else "needs_clarification", "blocked")]
+    if reply["status"] == "candidate_pending":
+        return [task_record("memory", state["question"], "confirmation_required", "not_needed")]
     tasks = []
     for item in reply.get("professional_intents", []):
         ids = item["evidence_ids"]
@@ -165,7 +175,8 @@ def subquestion_results(state):
     tasks.extend(task_record("clarification", part, "needs_clarification", "not_needed")
                  for part in state.get("clarification_tasks", []))
     social = state.get("social_tasks") or ([state["question"]] if not tasks and not state.get("remember") else [])
-    tasks.extend(task_record("companion", part, "direct_answer", "not_needed") for part in social)
+    social_status = "fallback" if reply["status"] in {"model_unavailable", "model_error"} else "direct_answer"
+    tasks.extend(task_record("companion", part, social_status, "not_needed") for part in social)
     return list({item["id"]: item for item in tasks}.values())
 
 
@@ -173,11 +184,11 @@ def safety(state: State):
     start = perf_counter()
     question, previous = state["question"], state["previous"]
     previous = "" if SENSITIVE.search(previous) or PRIVATE_QUESTION.search(previous) else previous
-    normalized = COLLOQUIAL_BREATHING.sub("呼吸困难", question)
     turn_input = state.get("input")
     asr_original = turn_input.asr["original"] if turn_input and turn_input.asr else ""
     original = state.get("dialect_original", "")
     from_dialect = normalize_cantonese(original) if original else ""
+    normalized = COLLOQUIAL_BREATHING.sub("呼吸困难", normalize_cantonese(question) if original else question)
     if original and (notice := dialect_safety(original)):
         return {"reply": RESULT | {"answer": notice, "mode": "professional", "status": "needs_clinician"},
                 "steps": step("safety", "dialect_risk_preflight", "blocked", start)}
@@ -204,8 +215,9 @@ def safety(state: State):
                 "context_anchor": HEALTH_CONTEXT,
                 "steps": step("safety", "dialect_clarification", "clarify", start)}
     elif guidance or continuation:
+        anchor = HEADACHE_CONTEXT if "头有点疼" in guidance or continuation and state.get("verified_previous") == HEADACHE_CONTEXT else HEALTH_CONTEXT
         return {"reply": RESULT | {"status": "clarify_symptoms", "answer": guidance or continuation},
-                "context_anchor": HEALTH_CONTEXT,
+                "context_anchor": anchor,
                 "steps": step("safety", "wellbeing_check", "clarify", start)}
     elif original and question == from_dialect and transcript_warning(original, {}):
         return {"reply": RESULT | {"status": "clarify_transcript",
@@ -221,15 +233,19 @@ def safety(state: State):
 
 def classify(state: State, runtime: Runtime[Tools]):
     question = corrected_question(state["question"])
-    previous = state["previous"] if question == state["question"] else ""
+    keep_context = question == state["question"]
+    previous = state["previous"] if keep_context else ""
+    if state.get("dialect_original"):
+        question = normalize_cantonese(question)
     tasks = list(dict.fromkeys(part.strip() for part in TASK_SEPARATOR.split(question) if part.strip()))
     plans = [part for part in tasks if PLAN_COMMAND.search(part)]
     today = [part for part in tasks if part not in plans and TODAY_QUERY.search(part)]
     social = [part for part in tasks if part not in plans and SIDE_TASK.search(part)]
     combined = bool(plans or today) or bool(social and len(social) < len(tasks))
     routed = "；".join(part for part in tasks if part not in plans and part not in social and part not in today) if combined else question
-    routed = resolve_memory_reference(routed, state.get("verified_previous", "") if question == state["question"] else "")
+    routed = resolve_memory_reference(routed, state.get("verified_previous", "") if keep_context else "")
     care, memory, followup = rule_based_intent_router(routed, state["topic"], previous)
+    creative = [part for part in tasks if creative_story_request(part)] if care or memory else []
     if STORY_CHARACTER_QUERY.search(question) and COMPANION_CONTINUATION.fullmatch(question):
         # Fictional characters are resolved solely from the transient story, never personal facts.
         care, memory, followup = "", "", False
@@ -241,18 +257,25 @@ def classify(state: State, runtime: Runtime[Tools]):
         memory = ""
     if (care or memory or plans) and len(tasks) > 1:
         for part in tasks:
-            if (part not in plans and part not in today and part not in social and QUESTION_CUE.search(part)
+            if (part not in plans and part not in today and part not in social and part not in creative and QUESTION_CUE.search(part)
                     and not is_followup(part, previous) and not any(route(part, "companion")[:2])):
                 clarify.append(part)
     observer = runtime.context.observe_intents
-    if observer and not state["remember"] and not SENSITIVE.search(state["question"]):
+    if observer and not state["remember"] and len(state["question"]) <= 300 and not SENSITIVE.search(state["question"]):
         runtime.context.check()
         labels: list[IntentLabel] = []
         if memory:
             labels.append("family_memory")
         if care:
             labels.append("care_info")
-        observer(IntentInput(text=state["question"], role=state["role"], has_followup_context=followup),
+        if plans or today:
+            labels.append("care_plan")
+        if clarify:
+            labels.append("unknown")
+        if social:
+            labels.append("companion")
+        observer(IntentInput(text=state["question"], role=state["role"], has_followup_context=followup,
+                             locale="yue-HK" if state.get("dialect_original") else "zh-CN"),
                  tuple(labels or ["companion"]))
     anchor = routed if care or memory else ""
     if followup:
@@ -261,13 +284,16 @@ def classify(state: State, runtime: Runtime[Tools]):
         elif not any(route(state["question"], state["topic"])[:2]):
             anchor = previous if anchor else ""
     if not anchor and not plans and not state["remember"]:
-        if COMPANION_CONTINUATION.fullmatch(question) and previous.startswith("话题："):
+        if state["previous"] == "话题：虚构故事" and story_character_change(question):
+            anchor = state["previous"]
+        elif COMPANION_CONTINUATION.fullmatch(question) and previous.startswith("话题："):
             anchor = previous
         elif topic := ordinary_topic(question):
             anchor = "话题：" + topic
     return {"care_query": care, "memory_query": memory, "followup": followup, "context_anchor": anchor,
             "today_query": "；".join(today),
-            "plan_tasks": plans, "social_tasks": social if combined else [], "clarification_tasks": clarify,
+            "plan_tasks": plans, "social_tasks": list(dict.fromkeys([*(social if combined else []), *creative])),
+            "creative_tasks": creative, "clarification_tasks": clarify,
             "plan_notice": boundary_reply(plans[0]) if plans else "",
             "companionship_notice": "我在这里陪您，可以慢慢说。" if combined and social else "",
             "missing": (["您说的是哪位家人？可以直接告诉我。"] if unclear_reference else
@@ -449,7 +475,8 @@ def companion_agent(state: State, runtime: Runtime[Tools]):
 def safety_output(state: State):
     start = perf_counter()
     reply = state["reply"]
-    if (reply["mode"] == "llm" or reply.get("generated") or reply.get("citation_status") == "verified") and (
+    if (reply["mode"] == "llm" or reply.get("generated") or reply.get("creative_generated")
+            or reply.get("citation_status") == "verified") and (
         preflight(reply["answer"], "all", None, None, ()) or UNSUPPORTED_ADVICE.search(reply["answer"])
     ):
         reply = RESULT | {

@@ -22,9 +22,8 @@
 .elder-app {
   color: var(--elder-ink);
   background:
-    radial-gradient(ellipse 68% 36% at 18% 0%, rgba(15, 92, 86, 0.065), transparent 68%),
-    radial-gradient(ellipse 62% 38% at 86% 6%, rgba(201, 122, 43, 0.075), transparent 68%),
-    var(--canvas);
+    radial-gradient(ellipse 95% 42% at 50% 0%, rgba(255, 255, 255, 0.9), transparent 72%),
+    #f3f2ee;
   min-height: 100dvh;
 }
 :root[data-elder-scale="large"] .elder-app:not(.companion-page) { zoom: 1.1; }
@@ -53,9 +52,8 @@
 :root[data-elder-scale="xlarge"] .elder-app.companion-page .companion-send { font-size: 20px; }
 .dark .elder-app {
   background:
-    radial-gradient(ellipse 68% 38% at 20% 0%, rgba(45, 212, 191, 0.08), transparent 68%),
-    radial-gradient(ellipse 60% 34% at 86% 4%, rgba(245, 176, 86, 0.06), transparent 68%),
-    var(--canvas);
+    radial-gradient(ellipse 90% 42% at 50% 0%, rgba(255, 255, 255, 0.04), transparent 70%),
+    #09090b;
 }
 
 .elder-shell { width: min(1240px, calc(100% - 56px)); margin-inline: auto; }
@@ -114,19 +112,19 @@
   align-items: center;
   gap: 7px;
   min-height: 42px;
-  padding: 0 18px;
+  padding: 0 16px;
   border-radius: 999px;
-  background: var(--warm-gradient);
+  background: linear-gradient(180deg, #252529 0%, #111113 100%);
   color: #ffffff;
   border: 1px solid transparent;
-  box-shadow: 0 6px 18px -4px rgba(201, 122, 43, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   font-size: 14.5px;
   font-weight: 660;
-  transition: transform 180ms var(--ease-ui), filter 180ms, box-shadow 180ms;
+  transition: transform 180ms var(--ease-ui), filter 180ms;
 }
 .dark .elder-family-anchor {
-  background: var(--warm-gradient);
-  color: #1f1204;
+  background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+  color: #09090b;
 }
 .elder-family-anchor:hover { transform: translateY(-1px); filter: brightness(1.06); }
 .elder-family-anchor:active { transform: scale(.98); }
@@ -182,19 +180,8 @@
   gap: 22px;
   min-height: 410px;
   padding: 34px 36px;
-  background:
-    radial-gradient(ellipse 58% 64% at 100% 0%, rgba(201, 122, 43, 0.085), transparent 64%),
-    radial-gradient(ellipse 52% 60% at 0% 100%, rgba(15, 92, 86, 0.07), transparent 64%),
-    var(--elder-card);
+  background: var(--elder-card);
   color: var(--elder-ink);
-}
-.elder-hero-widget::before {
-  content: "";
-  position: absolute;
-  inset: 0 14% auto 14%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(15, 92, 86, 0.4), rgba(201, 122, 43, 0.45), transparent);
-  pointer-events: none;
 }
 .elder-hero-top {
   display: flex;
@@ -213,9 +200,9 @@
 .dial-face { fill: var(--elder-card-soft); stroke: var(--elder-line-strong); stroke-width: 1.1; }
 .dial-ticks line { stroke: var(--elder-ink); stroke-width: 1.75; stroke-linecap: round; opacity: .78; }
 .dial-dots circle { fill: var(--elder-muted); opacity: .55; }
-.dial-hour { stroke: var(--accent); stroke-width: 2.8; stroke-linecap: round; }
-.dial-min { stroke: var(--elder-ink); stroke-width: 1.9; stroke-linecap: round; }
-.dial-pin { fill: var(--warm); }
+.dial-hour { stroke: var(--elder-ink); stroke-width: 2.7; stroke-linecap: round; }
+.dial-min { stroke: var(--elder-ink); stroke-width: 1.85; stroke-linecap: round; }
+.dial-pin { fill: #d9483b; }
 
 .elder-big-clock {
   font-size: clamp(64px, 6.8vw, 88px);
@@ -400,29 +387,28 @@
 }
 .elder-quick-chip:active { transform: scale(.98); }
 
-/* Pine-Teal Primary Voice Companion CTA */
+/* Anodized-Black Hardware Primary CTA */
 .elder-talk {
   display: flex;
   align-items: center;
   gap: 16px;
   width: 100%;
-  min-height: 80px;
+  min-height: 78px;
   padding: 10px 18px 10px 12px;
-  border-radius: 22px;
-  background: var(--accent-gradient);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #252529 0%, #111113 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 12px 28px -6px rgba(15, 92, 86, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   transition: transform 200ms var(--ease-ui), box-shadow 200ms var(--ease-ui), filter 200ms;
 }
 .dark .elder-talk {
-  background: var(--accent-gradient);
-  color: #06211f;
-  box-shadow: 0 12px 30px -6px rgba(45, 212, 191, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+  color: #09090b;
 }
 .elder-talk:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 16px 36px -6px rgba(15, 92, 86, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   filter: brightness(1.04);
 }
 .elder-talk:active:not(:disabled) { transform: scale(.99); }
@@ -709,11 +695,11 @@
   transition: background 160ms, transform 160ms, filter 160ms;
 }
 .elder-foot-btn.primary-btn {
-  background: var(--accent-gradient);
+  background: linear-gradient(180deg, #252529 0%, #111113 100%);
   color: #ffffff;
-  box-shadow: var(--shadow-accent);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
-.dark .elder-foot-btn.primary-btn { background: var(--accent-gradient); color: #06211f; }
+.dark .elder-foot-btn.primary-btn { background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%); color: #09090b; }
 .elder-foot-btn.primary-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
 .elder-foot-btn.subtle-btn { background: var(--elder-card-soft); color: var(--elder-ink); flex: 0 0 auto; padding-inline: 16px; border: 1px solid var(--elder-line); }
 .elder-foot-btn.subtle-btn:hover { background: var(--elder-card); border-color: var(--elder-line-strong); }
@@ -825,13 +811,12 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  background: var(--warm-gradient);
+  background: linear-gradient(180deg, #252529 0%, #111113 100%);
   color: #ffffff;
   font-size: 20px;
   font-weight: 720;
-  box-shadow: 0 6px 16px -4px rgba(201, 122, 43, 0.36);
 }
-.dark .elder-family-avatar { background: var(--warm-gradient); color: #1f1204; }
+.dark .elder-family-avatar { background: #fafafa; color: #09090b; }
 .elder-shortcut-icon { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 15px; flex-shrink: 0; color: var(--elder-primary-ink); background: var(--elder-primary-soft); }
 .elder-row > div { flex: 1 1 auto; min-width: 0; }
 .elder-row h2 { font-size: 20px; font-weight: 700; line-height: 1.35; color: var(--elder-ink); }

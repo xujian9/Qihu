@@ -207,17 +207,17 @@ async function readChanges(plan: Plan, page = 1) {
     <!-- 3-Column Overview Strip -->
     <section class="kpi-strip cols-3" aria-label="照护计划概览">
       <div class="kpi-cell">
-        <div class="kpi-head"><span>已启用计划</span><ClipboardList :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>已启用计划</span><span class="kpi-icon-badge is-ok"><ClipboardList :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="activeCount" /></strong><small>/ {{ planTotal }} 项</small></div>
         <div class="kpi-foot"><span>当前正在执行的周期安排</span></div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-head"><span>待确认建议</span><Sparkles :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>待确认建议</span><span class="kpi-icon-badge" :class="awaitingCount ? 'is-warn' : ''"><Sparkles :size="15" /></span></div>
         <div class="kpi-num"><strong><AnimatedNumber :value="awaitingCount" /></strong><small>项</small></div>
         <div class="kpi-foot"><span :class="{ 'is-warn': awaitingCount > 0 }">{{ awaitingCount ? '等待家属确认后生效' : '暂无待确认建议' }}</span></div>
       </div>
       <div class="kpi-cell">
-        <div class="kpi-head"><span>免打扰时段</span><Moon :size="16" class="kpi-icon" /></div>
+        <div class="kpi-head"><span>免打扰时段</span><span class="kpi-icon-badge"><Moon :size="15" /></span></div>
         <div class="kpi-num"><strong class="quiet-kpi">{{ quietSummary }}</strong></div>
         <div class="kpi-foot"><span>此时段内不推送打扰提醒</span></div>
       </div>
@@ -380,7 +380,7 @@ async function readChanges(plan: Plan, page = 1) {
   border: 1px solid var(--line);
   transition: border-color 160ms, background 160ms;
 }
-.plan-card:hover { background: var(--surface); border-color: var(--line-strong); }
+.plan-card:hover { background: var(--surface); border-color: var(--line-strong); box-shadow: var(--shadow-soft); }
 .plan-card.is-awaiting { border-left: 3px solid var(--warn-ink); }
 .plan-card.is-muted { opacity: .68; }
 .plan-card-title { display: grid; gap: 6px; }

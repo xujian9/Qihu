@@ -15,6 +15,9 @@ export const care = {
   async invite(account: Account, contactId: string, permission: 'self' | 'viewer' | 'manager') {
     return (await transport.post<{ token: string }>(`${elderPath(account)}/family/${contactId}/invite`, { permission })).data.token
   },
+  async addContact(account: Account, contact: { name: string; relation: string; phone?: string }) {
+    return (await transport.post<{ id: string }>(`${elderPath(account)}/family`, contact)).data.id
+  },
   async recordEvent(account: Account, data: { title: string; detail: string; category: string; severity: string; activity_minutes: number }) {
     await transport.post(`${elderPath(account)}/care-events`, data)
   },
@@ -25,6 +28,12 @@ function profile(value: Person) {
 }
 
 export async function applyCareCommand(account: Account, command: Command, snapshot: Workspace) {
+  if (command.type === 'user.toggle') {
+    const target = snapshot.users.find(({ id }) => id === command.id)
+    if (!target) throw new RequestError(404, '找不到指定账号。')
+    await transport.patch(`/admin/users/${encodeURIComponent(target.id)}`, { enabled: !target.enabled })
+    return
+  }
   const path = elderPath(account)
   switch (command.type) {
     case 'profile': {

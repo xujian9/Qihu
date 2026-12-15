@@ -27,7 +27,7 @@ export function makeRouter(pinia: Pinia) {
         redirect: '/elder/chat',
         component: () => import('../layouts/ElderLayout.vue'),
         children: [
-          { path: 'room', name: 'elder-room', component: () => import('../views/companion/ElderMemoryRoom.vue'), meta: { title: '3D 记忆客厅', roles: ['elder'], elder: true } },
+          { path: 'finger-exercise', name: 'elder-finger-exercise', component: () => import('../views/companion/ElderFingerExercise.vue'), meta: { title: '跟着老歌动手指', roles: ['elder'], elder: true } },
           { path: 'chat', name: 'elder-home', component: () => import('../views/companion/Companion.vue'), meta: { title: '居家陪伴', roles: ['elder'], elder: true } },
           { path: 'companion', name: 'elder-companion', component: () => import('../views/companion/ElderCompanionChat.vue'), meta: { title: 'AI 陪伴聊天', roles: ['elder'], elder: true } },
           { path: 'media', name: 'elder-media', component: () => import('../views/companion/ElderMedia.vue'), meta: { title: '图片与视频陪伴', roles: ['elder'], elder: true } },

@@ -9,7 +9,7 @@ from typing import Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 log = logging.getLogger("uvicorn.error")
-IntentLabel = Literal["companion", "family_memory", "care_info", "urgent_help", "unknown"]
+IntentLabel = Literal["companion", "family_memory", "care_info", "urgent_help", "unknown", "care_plan"]
 
 
 class Contract(BaseModel):
@@ -27,6 +27,7 @@ class LocalIntentArtifact(Contract):
 class IntentInput(Contract):
     text: str = Field(min_length=1, max_length=300, repr=False)
     role: Literal["elder", "family"]
+    locale: Literal["zh-CN", "yue-HK"] = "zh-CN"
     has_followup_context: bool = False
 
 

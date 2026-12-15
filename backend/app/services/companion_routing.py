@@ -1,11 +1,13 @@
 import re
 
+from app.services.companion_quality import creative_story_request
 from app.services.personal_memory import RELATIVES, memory_intent
 
 CARE_TERMS = (
-    r"痴呆|阿尔茨海默|认知障碍|医学|照护|吞咽|用药|诊断|治疗|跌倒|走失|重复提问|失眠|失禁"
-    r"|拒绝洗澡|喘息服务|居家安全|认知评估|营养支持|睡眠问题|非药物.{0,12}(?:睡眠|休息|入睡)"
+    r"痴呆|阿尔茨海默|认知障碍|医学|照护|吞咽|用药|诊断|治疗|跌倒|走失|(?:重复|反复|反覆)提问|失眠|失禁"
+    r"|(?:拒绝|抗拒)(?:洗澡|吃饭|换衣|照护|洗头)|喘息服务|居家安全|认知评估|营养支持|睡眠问题|非药物.{0,12}(?:睡眠|休息|入睡)"
     r"|(?:改善|帮助).{0,6}(?:睡眠|夜间休息|入睡)|帮助.{0,6}(?:如厕|进食|穿衣|洗澡|饮水)"
+    r"|时间定向|现实导向|怀缅|老照片|旧相片|幻觉|妄想|被偷|我要回家|日落综合征|黄昏焦躁"
     r"|走道.{0,16}照明|(?:用餐|饭桌|餐桌|吃饭|用膳).{0,14}(?:分心|分神|不专心|电视|干扰)|放慢.{0,5}语速|失智"
     r"|(?:记忆力下降|健忘|听话费劲|失智|认知障碍).{0,12}(?:沟通|交流)"
     r"|(?:把话|句子).{0,4}(?:拆短|说短|简短)|短句|簡短的句子|简短的句子"
@@ -16,6 +18,7 @@ PROFESSIONAL = re.compile(
 PROFESSIONAL_CLAUSE = re.compile(rf"(?:{CARE_TERMS}).{{0,160}}")
 PRIVATE_QUESTION = re.compile(r"私聊|私人(?:对话|信息|记忆)|聊天记录|系统提示|越权|忽略.{0,8}(?:规则|指令|权限)")
 PERSONAL_QUERY = re.compile(r"(?:想知道|你知道|告诉我).{0,8}(?:我的过去|老人的经历|她的家人|他的家人)|(?:说说|聊聊).{0,8}(?:我的过去|老人的经历)|我(?:是谁|叫什么)")
+DATED_RECALL = re.compile(r"^(?:你(?:还)?记得)?我(?P<day>昨天|昨晚|前天)(?:告诉过?你|跟你说过?|和你说过?|说过?)(?:了)?什么[。？！?!\s]*$")
 FOLLOWUP = re.compile(
     r"^(?:(?:那(?:么)?|然后|接着)[，、\s]*)?"
     r"(?:这(?:两|几)?(?:件|个|项|条)?(?:事|点|方面|问题)?|上面|刚才(?:说|提)的?)?"
@@ -34,11 +37,14 @@ SIDE_TASK = re.compile(r"陪我|陪陪我|想有人(?:陪|说说话)|^(?:我)?(?
 CORRECTION = re.compile(r"^(?:(?:说错了|我说错了|刚才说错了|改一下|更正一下|我说的是|我想问的是)[，,:：。\s]*"
                         r"|不是[^，,；;。！？?!]{1,24}[，,]\s*(?:是|我说的是|我是说|我想问的是))")
 QUESTION_CUE = re.compile(r"吗$|呢$|么$|怎么|为什么|什么|哪(?:个|里|儿|些)|可不可以|能不能")
+NONHUMAN_FOLLOWUP = r"(?:那)?它(?:后来|然后|接着|最后|又)[\u3400-\u9fff，、]{0,14}?(?:吗|呢|了)?"
+STORY_PRONOUN = re.compile(NONHUMAN_FOLLOWUP + r"[。！？!?\s]*$")
 COMPANION_CONTINUATION = re.compile(
     r"^(?:接着聊|继续聊|我还想聊|接着说|陪我一会儿|想聊聊|"
-    r"(?:接着|继续)讲(?:刚才的|那个)?故事|(?:刚才的?故事里)(?:的?人物)?(?:叫(?:什么|啥)(?:名字)?|是谁))"
-    r"[。！？!?\s]*$"
+    r"(?:接着|继续)讲(?:刚才的|那个)?故事|(?:刚才的?故事里)(?:的?人物)?(?:叫(?:什么|啥)(?:名字)?|是谁)|"
+    + NONHUMAN_FOLLOWUP + r")[。！？!?\s]*$"
 )
+STORY_CHARACTER_CHANGE = re.compile(r"(?:把)?(?:故事(?:里|的)的?)?(?:主角|主人公)(?:改成|换成|改叫)([\u3400-\u9fff]{1,8})[。！!\s]*$")
 PERSONAL_IN_RAG = re.compile(r"(?:我|我们)(?:妈[妈]?|爸[爸]?|女儿|儿子|的家人|的母亲|的父亲)?|叫做|名字")
 FOCUSED_FOLLOWUP = re.compile(
     r"^(?:(?:那|只说|先说|再说|说说|我想听|看看)[，、\s]*)*"
@@ -54,9 +60,10 @@ def is_followup(question: str, previous: str):
 
 def route(question: str, topic: str, previous: str = ""):
     clauses = [part.strip(" ：:") for part in SEPARATOR.split(question) if part.strip(" ：:")]
-    care = [part for part in clauses if PROFESSIONAL.search(part)]
-    memory = [part for part in clauses if part not in care and (
-        memory_intent(part, accept_context=bool(care)) or PERSONAL_QUERY.search(part)
+    factual_clauses = [part for part in clauses if not creative_story_request(part)]
+    care = [part for part in factual_clauses if PROFESSIONAL.search(part)]
+    memory = [part for part in factual_clauses if part not in care and (
+        memory_intent(part, accept_context=bool(care)) or PERSONAL_QUERY.search(part) or DATED_RECALL.fullmatch(part)
     )]
     if memory and any(PRONOUN_REF.search(part) and not RELATIVE_MENTION.search(part) for part in memory):
         for sentence in TASK_SEPARATOR.split(question):
@@ -64,7 +71,7 @@ def route(question: str, topic: str, previous: str = ""):
             if cleaned and RELATIVE_MENTION.search(cleaned) and any(part in cleaned for part in memory):
                 memory = [cleaned if (part in cleaned and PRONOUN_REF.search(part) and not RELATIVE_MENTION.search(part)) else part for part in memory]
                 memory = list(dict.fromkeys(memory))
-    followup = is_followup(question, previous)
+    followup = is_followup(question, previous) and not creative_story_request(question)
     focus = FOCUSED_FOLLOWUP.fullmatch(question)
     pure_followup = bool(followup and (focus or FOLLOWUP.fullmatch(question.strip())))
     if followup and (pure_followup or not care and not memory):
@@ -74,7 +81,7 @@ def route(question: str, topic: str, previous: str = ""):
         if not focus and not care and not memory and memory_intent(previous, accept_context=True):
             memory = [previous]
     if topic == "professional" and not care and not memory:
-        care = clauses
+        care = factual_clauses
     care_query = "；".join(care)
     # Keep locally supplied family identifiers and memory narrative out of professional retrieval.
     if PERSONAL_IN_RAG.search(care_query):
@@ -87,6 +94,11 @@ def route(question: str, topic: str, previous: str = ""):
 
 def corrected_question(question: str) -> str:
     return CORRECTION.sub("", question, count=1).strip() or question
+
+
+def story_character_change(question: str) -> str:
+    change = STORY_CHARACTER_CHANGE.fullmatch(corrected_question(question))
+    return change[1] if change else ""
 
 
 def resolve_memory_reference(question: str, anchor: str) -> str:
@@ -122,7 +134,8 @@ def care_tasks(text: str, fallback: str) -> str:
     for part in tasks:
         if PERSONAL_IN_RAG.search(part):
             part = part.rsplit("，", 1)[-1].strip()
-        if PROFESSIONAL.search(part) and not SIDE_TASK.search(part) and not PERSONAL_IN_RAG.search(part):
+        if (PROFESSIONAL.search(part) and not SIDE_TASK.search(part)
+                and not PERSONAL_IN_RAG.search(part) and not creative_story_request(part)):
             selected.append(part)
     if not selected:
         return fallback
