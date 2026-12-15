@@ -169,8 +169,14 @@ const {
   confirmAll: true,
   play: ({ text, key }, events) => {
     const account = session.account
-    const fallback = () => speak(text, key, session.data?.preferences.voice ?? '温和女声', events, speechOptions.value)
-    if (account && serverSpeech.value) void streamingSpeech.play(account, text, events, speechOptions.value, fallback)
+    const reveal = () => flushPendingReveal()
+    const syncedEvents = {
+      onStart() { reveal(); events.onStart() },
+      onEnd() { reveal(); events.onEnd() },
+      onError(...args: Parameters<typeof events.onError>) { reveal(); events.onError(...args) },
+    }
+    const fallback = () => { reveal(); speak(text, key, session.data?.preferences.voice ?? '温和女声', events, speechOptions.value) }
+    if (account && serverSpeech.value) void streamingSpeech.play(account, text, syncedEvents, speechOptions.value, fallback)
     else fallback()
   },
   language: proofLanguage,
@@ -512,9 +518,16 @@ function restart() {
   void nextTick(() => editor.value?.focus({ preventScroll: true }))
 }
 
+let pendingReveal: (() => void) | undefined
+function flushPendingReveal() {
+  const fn = pendingReveal
+  pendingReveal = undefined
+  fn?.()
+}
+
 async function ask(question: string, signal: AbortSignal, saveMemory: boolean, allowModel: boolean,
   original?: string, origin?: VoiceOrigin, onCancel?: (cancel: () => Promise<void>) => void,
-  cancelOnAbort = false) {
+  cancelOnAbort = false, syncWithSpeech = false, deferReveal = false) {
   const account = session.account
   const epoch = session.epoch
   if (!account?.elderId) throw new Error('请先登录并绑定老人档案。')
@@ -553,28 +566,60 @@ async function ask(question: string, signal: AbortSignal, saveMemory: boolean, a
   applyTurnVideoDelivery(videoId, result, key)
   if (result.emotion_cue) displayCue(result.emotion_cue)
   const redacted = result.status === 'private_content'
-  chat.append({
-    id: messageId,
-    question: redacted ? '这条消息包含敏感内容。' : question,
-    dialectOriginal: redacted ? undefined : dialectOriginal,
-    answer: result.answer,
-    turn: result,
-  })
-  onMessageAdded()
+  const appendMessage = () => {
+    chat.append({
+      id: messageId,
+      question: redacted ? '这条消息包含敏感内容。' : question,
+      dialectOriginal: redacted ? undefined : dialectOriginal,
+      answer: result.answer,
+      turn: result,
+    })
+    onMessageAdded()
+  }
+  const deliveredInVideo = Boolean(videoId && result.video_delivery === 'live')
+  const urgentOrPrivate = redacted || result.status === 'needs_clinician' || deliveredInVideo || !result.answer.trim()
+  if (deferReveal && !urgentOrPrivate) {
+    pendingReveal = appendMessage
+  } else if (syncWithSpeech && serverSpeech.value && !urgentOrPrivate) {
+    await new Promise<void>((resolve) => {
+      let revealed = false
+      const reveal = () => {
+        if (revealed) return
+        revealed = true
+        appendMessage()
+        resolve()
+      }
+      const guard = setTimeout(reveal, 15000)
+      const revealClean = () => { clearTimeout(guard); reveal() }
+      signal.addEventListener('abort', revealClean, { once: true })
+      const fallback = () => {
+        revealClean()
+        speak(result.answer, key, session.data?.preferences.voice ?? '温和女声', undefined, speechOptions.value)
+      }
+      void streamingSpeech.play(account, result.answer, {
+        onStart() { revealClean(); reading.value = key },
+        onEnd() { if (reading.value === key) reading.value = '' },
+        onError(message) { revealClean(); speechError.value = message; if (reading.value === key) reading.value = '' },
+      }, speechOptions.value, fallback)
+    })
+  } else {
+    appendMessage()
+  }
   // The provider may already have queued audio even if the player closed before this response arrived.
-  return { key, deliveredInVideo: Boolean(videoId && result.video_delivery === 'live') }
+  return { key, text: result.answer, deliveredInVideo }
 }
 
 async function askVoice(question: string, signal: AbortSignal, original?: string) {
   pending.value = question
   if (nearBottom.value) void scrollToLatest()
   try {
-    const { key, deliveredInVideo } = await ask(question, signal, false, false, original, realtimeVoiceOrigin,
-      undefined, true)
-    await nextTick()
+    const { key, text, deliveredInVideo } = await ask(question, signal, false, false, original, realtimeVoiceOrigin,
+      undefined, true, false, true)
     signal.throwIfAborted()
-    const body = log.value?.querySelector<HTMLElement>('[data-reply="' + key + '"] .chat-markdown')
-    return { key, text: body?.innerText.trim() || '', deliveredInVideo }
+    return { key, text: text.trim(), deliveredInVideo }
+  } catch (err) {
+    flushPendingReveal()
+    throw err
   } finally { pending.value = '' }
 }
 
@@ -632,7 +677,8 @@ async function send() {
         !voiceDraft.value && cloudAvailable.value && !remember.value && modelConsent.value,
         voiceDraft.value ? dialectDraft.value || voiceOriginal.value : undefined,
         voiceDraft.value ? draftVoiceOrigin ?? { language: proofLanguage(), source: 'unspecified' } : undefined,
-        remember.value ? undefined : (cancel) => { cancelActiveTurn = cancel })
+        remember.value ? undefined : (cancel) => { cancelActiveTurn = cancel },
+        false, !remember.value)
     }
     input.value = ''
     dialectDraft.value = undefined

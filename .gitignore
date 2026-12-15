@@ -81,6 +81,25 @@ Thumbs.db
 *.task
 /frontend/public/mediapipe/
 /finger-exercise-pro/
+/kokoro-tts-lab/
+
+# Internal phase development & intermediate acceptance notes (kept locally, not cluttering GitHub).
+/P[0-9]*.md
+!/P7_THIRD_PARTY_NOTICES.md
+/CODEX_*.md
+/MEDICAL_DATASET_*.md
+/LOCAL_TEST_REGRESSION_REPORT.md
+/PERSONALIZED_COMPANION_SOURCE_QUALITY.md
+/IMPLEMENTATION_STATUS.md
+/PROJECT_COMPLETION_REPORT.md
+/FINAL_ACCEPTANCE_REPORT.md
+/RELEASE_CHECKLIST.md
+/docs/P*.md
+/docs/p*.md
+/docs/QIHU_*.md
+/docs/GITHUB_RELEASE_AUDIT.md
+/training/p5_4b/*.md
+/training/p5_4b/release_prep_v2/*.md
 *.pt
 *.pth
 *.ckpt

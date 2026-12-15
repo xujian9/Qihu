@@ -27,6 +27,20 @@ NO_CACHE = {"X-Accel-Buffering": "no", "Cache-Control": "no-store"}
 
 router = APIRouter(prefix="/elders/{elder_id}/companion-media", tags=["陪伴音频流"])
 SEGMENTS = re.compile(r"[^。！？；\n]{1,100}[。！？；]?|[。！？；]")
+FIRST_CLAUSE = re.compile(r"^(.{4,24}?[，,、：:。！？；\n])(.*)$")
+
+
+def split_speech_segments(text: str) -> list[str]:
+    """Split text into natural clauses, keeping the very first segment short for low first-audio latency."""
+    raw = [part.strip() for part in SEGMENTS.findall(text) if part.strip()]
+    if not raw:
+        return []
+    first = raw[0]
+    if len(first) > 22 and (m := FIRST_CLAUSE.match(first)):
+        head, tail = m.group(1).strip(), m.group(2).strip()
+        if head and tail:
+            raw = [head, tail, *raw[1:]]
+    return raw
 
 
 class ReadAloud(Input):
@@ -46,24 +60,40 @@ def speech_stream(elder_id: str, body: ReadAloud, request: Request, db: DB, user
     provider = getattr(request.app.state, "local_speech", None)
     if not provider or not provider.ready():
         raise Problem(503, "speech_unavailable", "服务端普通朗读暂不可用，可使用设备朗读。")
-    segments = [part.strip() for part in SEGMENTS.findall(body.text) if part.strip()]
+    segments = split_speech_segments(body.text)
     actor_id, sid = user.id, request.state.sid
     db.rollback()
 
     async def output():
         started = perf_counter()
+        seq = 0
         try:
             async with asyncio.timeout(45):
-                for seq, segment in enumerate(segments):
+                stream_fn = getattr(provider, "synthesize_stream", None)
+                if callable(stream_fn):
                     if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
                         yield frame(type="error", code="session_changed")
                         return
-                    audio = await provider.synthesize(segment, body.language, body.slow)
-                    if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
-                        yield frame(type="error", code="session_changed")
-                        return
-                    yield frame(type="audio", seq=seq, text=segment, wav=b64encode(audio).decode(),
-                                elapsed_ms=round((perf_counter() - started) * 1000))
+                    async for audio in stream_fn(body.text, body.language, body.slow):
+                        if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
+                            yield frame(type="error", code="session_changed")
+                            return
+                        yield frame(type="audio", seq=seq, text=body.text if seq == 0 else "",
+                                    wav=b64encode(audio).decode(),
+                                    elapsed_ms=round((perf_counter() - started) * 1000))
+                        seq += 1
+                else:
+                    for segment in segments:
+                        if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
+                            yield frame(type="error", code="session_changed")
+                            return
+                        audio = await provider.synthesize(segment, body.language, body.slow)
+                        if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
+                            yield frame(type="error", code="session_changed")
+                            return
+                        yield frame(type="audio", seq=seq, text=segment, wav=b64encode(audio).decode(),
+                                    elapsed_ms=round((perf_counter() - started) * 1000))
+                        seq += 1
             yield frame(type="end")
         except (Problem, OSError, ValueError, TimeoutError):
             yield frame(type="error", code="speech_unavailable")

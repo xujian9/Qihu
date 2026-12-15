@@ -196,16 +196,30 @@ def create_app(settings: Settings | None = None, *, cache=None, companion_model:
         from app.services.vidu_video import ViduVideo
 
         app.state.p7_video_provider = ViduVideo(app.state)
-    if settings.local_speech_enabled or settings.local_speech_script:
-        from app.services.local_speech import WindowsSpeech
+    if settings.breeze_tts_url or settings.local_speech_enabled or settings.local_speech_script:
+        from app.services.local_speech import BreezeSpeech, WindowsSpeech
 
-        speech_script = settings.local_speech_script or (Path(__file__).resolve().parents[2] / "scripts/local-test/speech.ps1")
-        try:
-            speech = WindowsSpeech(speech_script)
-            if speech.ready():
-                app.state.local_speech = speech
-        except (ImportError, OSError, ValueError) as exc:
-            log.warning("local speech setup unavailable type=%s", type(exc).__name__)
+        fallback_speech = None
+        if settings.local_speech_enabled or settings.local_speech_script:
+            speech_script = settings.local_speech_script or (Path(__file__).resolve().parents[2] / "scripts/local-test/speech.ps1")
+            try:
+                candidate = WindowsSpeech(speech_script)
+                if candidate.ready():
+                    fallback_speech = candidate
+            except (ImportError, OSError, ValueError) as exc:
+                log.warning("local speech setup unavailable type=%s", type(exc).__name__)
+        if settings.breeze_tts_url:
+            breeze = BreezeSpeech(
+                settings.breeze_tts_url,
+                voice_id=settings.breeze_tts_voice_id,
+                instruction=settings.breeze_tts_instruction,
+                timeout_seconds=settings.breeze_tts_timeout_seconds,
+                fallback=fallback_speech,
+            )
+            if breeze.ready():
+                app.state.local_speech = breeze
+        elif fallback_speech is not None:
+            app.state.local_speech = fallback_speech
     if settings.local_asr_mandarin_dir or settings.local_asr_cantonese_dir:
         asr_providers = []
         if settings.local_asr_mandarin_dir and (settings.local_asr_mandarin_dir / "am/final.mdl").is_file():

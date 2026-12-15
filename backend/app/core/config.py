@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     vidu_max_seconds: int = Field(default=120, ge=30, le=300)
     local_speech_enabled: bool = False
     local_speech_script: Path | None = None
+    breeze_tts_url: str = ""
+    breeze_tts_voice_id: str = "qihu_family"
+    breeze_tts_instruction: str = "一位声音温暖、柔和、吐字清晰的年轻女性，亲切自然地陪伴长辈说话。"
+    breeze_tts_timeout_seconds: float = Field(default=25.0, ge=3.0, le=60.0)
     local_asr_mandarin_dir: Path | None = None
     local_asr_cantonese_dir: Path | None = None
     local_vision_url: str = ""

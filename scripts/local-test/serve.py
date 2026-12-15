@@ -94,7 +94,7 @@ def main():
         import uvicorn
 
         from app.main import create_app
-        from app.services.local_speech import WindowsSpeech
+        from app.services.local_speech import BreezeSpeech, KokoroSpeech, WindowsSpeech
         from app.services.local_vision import LocalVision
 
         push_deps = args.runtime / "p86-push-deps"
@@ -110,9 +110,22 @@ def main():
             managed = ManagedShadow(config)
         app = create_app(settings, managed_shadow=managed)
         app.state.preload_public_rag = not args.no_rag_preload
-        speech = WindowsSpeech(Path(__file__).with_name("speech.ps1").resolve())
-        if speech.ready():
-            app.state.local_speech = speech
+        win_speech = WindowsSpeech(Path(__file__).with_name("speech.ps1").resolve())
+        fallback = win_speech if win_speech.ready() else None
+        breeze_url = os.getenv("QIHU_BREEZE_TTS_URL", "http://127.0.0.1:8080").strip()
+        breeze = BreezeSpeech(
+            breeze_url,
+            voice_id=os.getenv("QIHU_BREEZE_TTS_VOICE_ID", "qihu_family"),
+            instruction=os.getenv(
+                "QIHU_BREEZE_TTS_INSTRUCTION",
+                "一位声音温暖、柔和、吐字清晰的年轻女性，亲切自然地陪伴长辈说话。",
+            ),
+            fallback=fallback,
+        )
+        if breeze.ready():
+            app.state.local_speech = breeze
+        elif fallback is not None:
+            app.state.local_speech = fallback
         if (args.runtime / "vision/SmolVLM-256M-Instruct-Q8_0.gguf").is_file():
             app.state.p7_vision_provider = LocalVision()
         model_location = args.runtime / "asr-model-path.txt"
