@@ -21,7 +21,7 @@
 | --- | --- |
 | **1. 重复提问** | 结合六库专业沟通指引给出温和安抚与注意力转移策略；时间定向与日常陪伴对重复询问保持耐心，不触发机械式重复拒答。 |
 | **2. 时间定向（现实导向）** | 老人端首页内置模拟/数字双时钟、时段提示（凌晨/上午/中午/下午/傍晚/夜间）与「接下来」单步行动卡；对话中内置**服务器实时时钟定向引擎**，支持普通话/粤语随时询问星期、日期、时间，零幻觉。 |
-| **3. 家庭回忆陪伴** | 家属端维护家庭相册（标注人物、时间与故事）并推送至老人端首页；配合 **Anima Brain 个人长期记忆库**，仅使用**经老人本人确认**的真实偏好与往事，绝不编造家庭经历，普通故事创作也不会误路由至私人记忆。 |
+| **3. 家庭回忆陪伴** | 家属端维护家庭相册（标注人物、时间与故事）并推送至老人端首页；配合**按户物理隔离的独立 SQLite 长期记忆索引库与版本化授权机制**，仅使用**经老人本人确认**的真实偏好与往事，绝不编造家庭经历，普通故事创作也不会误路由至私人记忆。 |
 | **4. 情绪困惑与沟通** | 覆盖幻觉、妄想、怀疑被偷、「我要回家」等困惑场景的非药物安抚指引，严格禁止模型对老人进行自动疾病诊断；支持老人端一键纠偏当前情绪状态。 |
 | **5. 拒绝照护应对** | 老人端对每日提醒支持「稍后提醒 / 跳过 / 这次没做成」自主反馈并可撤回分享；家属端可检索洗澡、穿衣、进食等拒绝照护的权威非药物应对步骤。 |
 | **6. 生活提醒与家属协作** | 家属端支持周期照护计划、安静时段、提醒模板、联系人与邀请码绑定、异常事件记录与告警确认闭环；老人端完成状态实时同步。 |
@@ -47,7 +47,7 @@ flowchart TD
 
     subgraph Data["知识库与隐私隔离存储"]
         RAG["六库专业 RAG（ChromaDB · 537 权威片段 · E5-small）"]
-        Anima["Anima Brain 个人记忆（每位老人独立 SQLite 库 · 确认/分享/撤销）"]
+        Anima["每户独立 SQLite 长期记忆索引（按老人分库隔离 · 版本核验 · 撤销失效）"]
         DB["MySQL 8.0（业务持久化）+ Redis 7（会话与权限即时失效）"]
     end
 
@@ -73,7 +73,7 @@ flowchart TD
 ### 1. 六库专业 RAG 与个人长期记忆隔离
 - **六大权威专业知识库（537 片段，跨库 0 重复）**：涵盖 `medical_knowledge`（医学知识 127 段）、`caregiving_guides`（日常照护 118 段）、`communication`（沟通技巧 93 段）、`safety_guides`（居家安全 69 段）、`nutrition_sleep`（营养睡眠 68 段）、`caregiver_support`（照护者支持 62 段）。
 - **来源与许可严格准入**：全部源自 WHO、NIA/NIH（公有领域）、NHS（OGL v3.0）、US VA（公有领域）及香港特别行政区政府卫生署长者健康服务，记录完整 `source_url`、`publisher`、`license` 与 `sha256`；杜绝未经核实的网帖或 AI 生成综述。
-- **Anima Brain 个人记忆隔离**：每位老人拥有独立 SQLite 记忆索引，严格执行「对话提取候选 → **仅老人本人可确认（家属代确认拦截 `403`）** → 按亲属逐条分享 → 撤销即刻失效」，绝不将个人对话混入公共专业知识库。
+- **独立 SQLite 长期记忆索引与版本化权限隔离**：按老人 `UUID` 分库构建独立 SQLite 记忆索引（支持原子临时目录重建），并在每次召回前经 MySQL 业务库复核事实版本号（`revision`）与共享授权，配合 Redis 权限视图即时失效；严格执行「对话提取候选 → **仅老人本人可确认（家属代确认拦截 `403`）** → 按亲属逐条分享 → 撤销即刻失效」，与公共 RAG 物理及逻辑双隔离。
 
 ### 2. 本地多模态与模型稳定性体系
 - **本地大语言模型（Qwen3-4B Vulkan）**：通过 `llama-server` 在 Intel Arc 130T Vulkan 本地推理，配套 `chat4b_supervisor.py` 进程守护（实测强杀工作进程后 **7.77 秒**自动拉起恢复，且宕机期间安全规则照常工作）与 `LocalTurnQueue` 有界并发队列（防止多端并发雪崩）。
@@ -85,7 +85,7 @@ flowchart TD
   - 老人端集成基于 `Three.js` + `MediaPipe Hands` 的 **3D 交互式手指康复训练（`/elder/finger-exercise`）**，支持手势识别、节拍引导与康复雷达图反馈。
 
 ### 3. 数据可靠性与工程门禁
-- 内置 [backup_restore.py](scripts/ops/backup_restore.py)：支持 MySQL `mysqldump` 逻辑备份与 Anima Brain 个人记忆 SQLite 在线备份（WAL 安全）、全文件 SHA-256 清单核验，以及独立临时库隔离恢复与逐表行数一致性校验（绝不覆盖正式库）。
+- 内置 [backup_restore.py](scripts/ops/backup_restore.py)：支持 MySQL `mysqldump` 逻辑备份与独立 SQLite 个人记忆库在线备份（WAL 安全）、全文件 SHA-256 清单核验，以及独立临时库隔离恢复与逐表行数一致性校验（绝不覆盖正式库）。
 - 自动化验证：后端 `pytest` **271 passed**、Ruff **0 errors**；前端 `vue-tsc` / `eslint` **0 errors**、`vitest` **53 passed**、`vite build` 生产构建通过；六库 48 题独立认知障碍专项评测 Top-6 命中 **83.3%**（普通话 **90.0%**，安全与证据不足边界 **100%**）。
 
 ---
@@ -135,7 +135,7 @@ npm --prefix frontend ci
 
 ### 3. 数据备份与隔离恢复
 ```powershell
-# 备份 MySQL 与 Anima Brain 个人记忆库，并生成 SHA-256 清单
+# 备份 MySQL 与独立 SQLite 个人记忆库，并生成 SHA-256 清单
 backend\.venv\Scripts\python.exe scripts\ops\backup_restore.py backup-mysql --port 13324 --user root --password <PWD> --database qihu_local_test --out D:\Backups\qihu
 
 # 在独立临时库执行隔离恢复与行数一致性校验（不覆盖正式库）
@@ -149,7 +149,7 @@ backend\.venv\Scripts\python.exe scripts\ops\backup_restore.py restore-mysql --b
 | 目录 / 文件 | 说明 |
 | --- | --- |
 | `frontend/` | Vue 3、TypeScript、Vite、Element Plus、Three.js、MediaPipe（双端业务界面 + 3D 手指操） |
-| `backend/` | FastAPI、SQLAlchemy、Alembic、LangGraph 多智能体、六库 RAG、Anima Brain 个人记忆、安全与多模态服务 |
+| `backend/` | FastAPI、SQLAlchemy、Alembic、LangGraph 多智能体、六库 RAG、独立 SQLite 长期记忆索引、安全与多模态服务 |
 | `data/rag/` | 六库专业语料来源清单与索引约定（授权语料与发布索引独立于 Git 准备） |
 | `scripts/local-test/` | Windows 本地隔离站启动器、Qwen3-4B 进程守护、视觉/语音桥接与联调脚本 |
 | `scripts/ops/` | MySQL / SQLite 与个人记忆库备份、SHA-256 校验及隔离恢复工具 |
