@@ -15,6 +15,9 @@
 .npmrc
 .pypirc
 credentials*.json
+settings.env
+demo-aliases.json
+.git-credentials
 secrets/
 id_rsa*
 id_ed25519*
@@ -51,6 +54,8 @@ Thumbs.db
 *.sql
 *.dump
 *.log
+/outputs/
+/qihu-clinical-sandbox/
 /uploads/
 /backend/uploads/
 /frontend/public/uploads/
@@ -58,6 +63,13 @@ Thumbs.db
 /frontend/src/assets/family-album-sample.jpg
 /frontend/public/audio/
 /memory-room-demo/public/audio/
+*.wav
+*.m4a
+*.mp3
+*.ogg
+*.webm
+*.mp4
+*.mov
 
 # Model weights, training runs and datasets. glTF furniture .bin files are render assets.
 *.safetensors
@@ -73,6 +85,8 @@ Thumbs.db
 *.pkl
 *.joblib
 *.npz
+*.engine
+*.tensorrt
 *.bin
 !/frontend/public/models/**/*.bin
 !/memory-room-demo/public/models/**/*.bin
@@ -84,6 +98,17 @@ Thumbs.db
 /training/**/checkpoints/
 /training/**/outputs/
 /training/**/runs/
+/training/**/artifacts/
+/training/**/independent_test_draft*/
+/training/**/independent_test_frozen*/
+/training/**/independent_test_final*/
+/training/**/*HUMAN_REVIEW_*
+/training/p5_4b/development_train.json
+/training/p5_4b/development_validation.json
+/training/**/test.json
+/training/**/test_manifest.json
+/training/**/rule_test.json
+/training/**/evaluation.json
 /training/**/review/P5_1_SMOKE_SAMPLE_REVIEW.md
 /P5_1_HUMAN_REVIEW_FORM.md
 /P5_1_HUMAN_DATA_REVIEW_REPORT.md
@@ -117,3 +142,7 @@ Thumbs.db
 *.bak
 *.docx
 *.pdf
+*.xlsx
+*.xls
+*.har
+*.dmp

@@ -1,6 +1,6 @@
 import { mockMode } from './index'
 import { RequestError } from './errors'
-import sampleImage from '../assets/family-album-sample.jpg'
+import sampleImage from '../assets/home-tea.jpg'
 import { albumLimit, photoDataLimit, photoPeopleLimit } from '../domain/familyPhoto'
 import { notifyPhotoInvalidation } from '../domain/photoInvalidation'
 import type { Account } from '../types'
@@ -26,9 +26,8 @@ function read(elderId: string): FamilyAlbum {
   return {
     homepageId: sampleId,
     photos: [{
-      id: sampleId, sample: true, imageUrl: sampleImage, title: '春日里的全家福', takenOn: '2023-04-16',
-      story: '那天下午，孩子们回家吃饭。饭后大家坐在客厅里，一起拍下了这张合照。',
-      people: [{ name: '陈敏', relation: '女儿' }, { name: '林阿姨', relation: '本人' }, { name: '陈浩', relation: '儿子' }],
+      id: sampleId, sample: true, imageUrl: sampleImage, title: '茶桌示例', takenOn: '',
+      story: '这是用于界面预览的茶桌照片。', people: [],
       confirmed: true, confirmedBy: '演示家属', memoryIds: [],
     }],
   }

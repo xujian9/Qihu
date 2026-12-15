@@ -1,59 +1,41 @@
-# 栖护 · 居家智能照护
+# 栖护 · 多模态智能照护系统
 
-认知障碍老人居家陪伴与家庭照护系统。P1 真实业务联调与 P0 本机演示可以独立启动。
+栖护面向认知障碍老人的居家陪伴与家庭照护。老人可用文字或语音交流、查看今日安排并管理自己的长期记忆。家属可以在获授权的范围内协作照护。系统用于陪伴和信息辅助，不提供医学诊断或紧急救援服务。
 
-## P1 后端联调
+## 能力概览
 
-启动、配置和验收见 [P1 实现报告](P1_IMPLEMENTATION_REPORT.md)。本机接口文档在 [Swagger UI](http://127.0.0.1:8000/docs)，前端真实业务入口通过 `npm run dev:api -- --host 127.0.0.1 --port 4312` 启动。以下是 P0 演示方式。
+- Vue 3 双端页面连接 FastAPI，提供陪伴、相册、专业问答、个人记忆、照护计划和提醒。
+- LangGraph 按照安全、授权记忆、专业知识和陪伴任务编排。六库 RAG 保留原始来源并在服务端检查引用。
+- 本机隔离站已验证 Qwen3-4B 基座真实对话。LoRA 意图模型提供影子候选。百炼 Qwen-Plus 需要显式配置，默认不参与本机聊天。
+- 普通话 Vosk、粤语 SenseVoice、本机普通语音朗读与 SmolVLM 图片问答各有实测证据。粤语紧急求助、动态视频、亲属音色和实体设备的验收边界见功能清单。
 
-## 启动
+[功能与验收状态](docs/FEATURE_STATUS.md) · [架构](docs/ARCHITECTURE.md) · [部署](docs/DEPLOYMENT.md) · [测试](docs/TESTING.md) · [安全](docs/SECURITY.md)
 
-在项目根目录运行。需要 Node.js 20.19+ 或 22.12+ 与 npm。
+## 工程目录
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-打开终端显示的地址。默认进入家属照护总览。右上角可以进入老人端预览或通过账户菜单切换身份。演示登录页面可以直接选家属、老人或管理员，无需账号密码。
-
-```bash
-npm run typecheck
-npm run lint
-npm run test
-npm run build
-npm run preview
-```
-
-静态部署时，将前端路径回退到 `index.html`，把 `/api/v1` 转发给后端服务。环境变量见 [frontend/.env.example](frontend/.env.example)。
-
-## 页面
-
-| 入口 | 页面与主要操作 |
+| 路径 | 职责 |
 | --- | --- |
-| 家属工作台 | 总览 `/family/dashboard`、老人档案 `/family/elders/lin`、生活提醒 `/family/reminders`、多模态感知 `/family/sensors`、AI 照护 `/family/agents`、智能预警 `/family/alerts` |
-| 老人陪伴 | `/elder/chat`，模拟语音问答、文字聊天、字幕朗读、日程确认、家庭记忆、联系家人 |
-| AI 与数据 | RAG `/knowledge`、长期记忆 `/family/memories`、模型训练 `/admin/models`、Agent 实验 `/admin/experiments`、方言识别中心 `/family/dialect`。管理员可以上传演示文档和配置训练任务 |
-| 亲情声音 | `/family/voice-consents`，试听普通 AI 声音、管理真实录音与授权申请、查看陪伴记录 |
-| 系统 | 登录 `/login`、隐私与设置 `/settings/privacy`、管理员账号管理 `/admin/users` 与操作日志 `/admin/logs` |
+| `frontend/` | Vue 3、TypeScript、Vite、Element Plus，含双端界面和显式演示模式 |
+| `backend/` | FastAPI、SQLAlchemy、Alembic、LangGraph、服务与测试 |
+| `data/rag/` | 专业语料来源清单与目录约定；本地语料及索引单独准备 |
+| `scripts/local-test/` | Windows 隔离站、模型及测试运行脚本 |
+| `training/` | 受版本管理的实验代码与清单；权重及冻结测试资产单独管理 |
+| `docs/` | 部署、验收与发布说明 |
+| `compose.yaml` | 常规 API、MySQL、Redis 容器配置 |
 
-## 建议演示顺序
+## 本地运行
 
-1. 家属添加一条提醒，在长期记忆页核实「女儿来访」。
-2. 切换老人端，问「我女儿叫什么名字？」或「女儿什么时候回来？」，在今日安排中确认提醒。
-3. 切回家属端，在多模态感知页注入一次模拟事件并在预警中心填入人工确认结果。
-4. 在亲属声音页撤销一条模拟授权。进入管理员身份，使用专业知识库检索「照护沟通」，保存一份 QLoRA 训练配置。
-5. 在长期记忆打开「和 AI 说家里的事」，提交一条日常习惯并核对候选。确认后可在老人端的认知辅助查看。
+需要 Windows PowerShell 7、Python 3.13、Node.js 20.19+ 或 22.12+ 与 npm。容器和隔离站另需 Docker Compose；Windows 原生模型隔离站使用 WSL Ubuntu 内的 Docker。先按[部署文档](docs/DEPLOYMENT.md)安装依赖、准备本地配置，再启动。
 
-## 演示数据与后端接入
+| 模式 | 老人端 | 家属端 |
+| --- | --- | --- |
+| Windows 隔离站 | [/elder/companion](http://127.0.0.1:4324/elder/companion) | [/family/dashboard](http://127.0.0.1:4324/family/dashboard) |
+| 常规 Compose + API 前端 | [/elder/companion](http://127.0.0.1:4312/elder/companion) | [/family/dashboard](http://127.0.0.1:4312/family/dashboard) |
 
-- 本机演示使用浏览器存储。同一浏览器和站点地址下，各身份共享样例数据。重置演示可使用独立站点地址，或一并清除本机演示的 `qihu-p0-workspace-v1` 与 `qihu-p0-workspace-v2`。v1 家庭资料仍留在原缓存，当前专业库只读取专业来源。
-- 模拟语音输入通过选择示例句子触发。普通朗读使用浏览器提供的本地中文语音。设备没有中文音色时，页面保留字幕并提示。
-- 方言识别中心可回放预置文本与释义，并保存默认方言和朗读音色。可选的本机录音仅供回听，实际录音依赖浏览器麦克风权限。
-- 声音申请初始为待授权。P0 支持授权撤销以及经许可的真实录音播放。模型训练、传感器监测和 Agent 评测页面显示演示状态。
-- `VITE_API_MODE=mock` 为默认模式。`VITE_API_MODE=real` 通过 Axios 请求已配置的 `VITE_API_BASE_URL`。该模式需要 P1 服务，接口失败时显示错误。
-- 后端契约草案见 [docs/p0-api.yaml](docs/p0-api.yaml)，组件和设计规范见 [docs/p0-design.md](docs/p0-design.md)，验收记录见 [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md)。
+`npm run dev` 为前端演示。真实联调使用 `npm run dev:api` 或 Windows 隔离启动器。标准 Git 检出无法提供私人相册、发布索引及本地模型权重。补齐资源的步骤和当前待提交代码范围见[部署](docs/DEPLOYMENT.md)与[功能状态](docs/FEATURE_STATUS.md)。
 
-老人端茶桌实景摄影由 Leon Hu 拍摄。 [Unsplash 原图及授权](https://unsplash.com/photos/two-cups-of-tea-on-a-wooden-table-outdoors-f6JIuEcOh7g)
+## 测试与后续工作
 
+后端运行 pytest 和 Ruff，前端运行 Vitest、ESLint、TypeScript 及 `build:api`。真实模型、规则处理与测试替身分别记账。下一步优先完成干净检出复现与发布资产授权核验、实体麦克风和粤语安全专项、长时间本机运行测试。
+
+第三方来源与许可证见[第三方声明](P7_THIRD_PARTY_NOTICES.md)及[前端许可证](frontend/public/licenses/)。照片示例使用 Leon Hu 的茶桌摄影。[原图及授权说明](https://unsplash.com/photos/two-cups-of-tea-on-a-wooden-table-outdoors-f6JIuEcOh7g)
