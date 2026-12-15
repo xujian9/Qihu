@@ -188,8 +188,9 @@ def safety(state: State):
     asr_original = turn_input.asr["original"] if turn_input and turn_input.asr else ""
     original = state.get("dialect_original", "")
     from_dialect = normalize_cantonese(original) if original else ""
-    normalized = COLLOQUIAL_BREATHING.sub("呼吸困难", normalize_cantonese(question) if original else question)
-    if original and (notice := dialect_safety(original)):
+    cantonese_text = normalize_cantonese(question)
+    normalized = COLLOQUIAL_BREATHING.sub("呼吸困难", cantonese_text)
+    if notice := (dialect_safety(original) if original else "") or dialect_safety(question):
         return {"reply": RESULT | {"answer": notice, "mode": "professional", "status": "needs_clinician"},
                 "steps": step("safety", "dialect_risk_preflight", "blocked", start)}
     for value in dict.fromkeys((original, from_dialect, normalized,

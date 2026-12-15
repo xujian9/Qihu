@@ -48,3 +48,25 @@ Qwen3-4B 聊天需当前工作区中通过验收的 `scripts/local-test/start-ch
 ## 可选百炼 Qwen-Plus
 
 隔离启动器的 `-CloudText` 选择 Qwen-Plus；使用基座本地优先时，`-AllowCloudChoice` 只开放明确选择的云端通道。两者都需要从安全的本机配置注入 `DASHSCOPE_API_KEY`，并满足隔离账号白名单。部署前确认账户费用和授权。百炼预算与本地资源限制分别配置；本地异常不会自动改发到云端。
+
+## 数据备份、SHA-256 校验与隔离恢复
+
+使用仓库内置的 [backup_restore.py](../scripts/ops/backup_restore.py) 执行 MySQL 逻辑备份与 Anima Brain 个人记忆 SQLite 在线备份（WAL 安全），并通过独立临时库验证恢复一致性，**绝不覆盖正式业务库**：
+
+```powershell
+# 1. 备份 MySQL（示例为隔离站端口 13324）与个人记忆库，并生成 SHA-256 清单
+backend\.venv\Scripts\python.exe scripts\ops\backup_restore.py backup-mysql `
+  --host 127.0.0.1 --port 13324 --user root --password <MYSQL_ROOT_PWD> `
+  --database qihu_local_test --memory-dir "$env:LOCALAPPDATA\Qihu\LocalTest\personal-memory" `
+  --out "D:\Backups\qihu-20261215"
+
+# 2. 校验备份包所有文件 SHA-256 完整性
+backend\.venv\Scripts\python.exe scripts\ops\backup_restore.py verify --backup-dir "D:\Backups\qihu-20261215"
+
+# 3. 隔离恢复至临时验证库并逐表核对行数（验证通过后自动清理临时库）
+backend\.venv\Scripts\python.exe scripts\ops\backup_restore.py restore-mysql `
+  --backup-dir "D:\Backups\qihu-20261215" --host 127.0.0.1 --port 13324 `
+  --user root --password <MYSQL_ROOT_PWD> --target-database qihu_restore_verify --drop-after-verify
+```
+
+整机重启后恢复流程与实体音视频外设验收步骤见 [人工硬件与整机重启验收清单](MANUAL_HARDWARE_ACCEPTANCE.md)。

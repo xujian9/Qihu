@@ -35,7 +35,9 @@ FALL_BLEEDING = re.compile(r"^(?:我)?(?:啱啱|刚才|刚刚)?(?:跌到|撞親|
 FALL_CANNOT_RISE = re.compile(
     r"^我(?:啱啱|刚|而家)?(?:跌咗|跌倒|跌低咗|跌低|跌親|跌亲|仆親|仆亲).{0,14}(?:企唔返起身|起唔到身|起不来|无法起身)"
 )
-AMBULANCE_REQUEST = re.compile(r"(?:請|请)?[幫帮]我(?:叫|召|打電話叫|打电话叫)(?:救[護护][車车]|白[車车])")
+AMBULANCE_REQUEST = re.compile(
+    r"(?:(?:請|请)?[幫帮]我|快[啲点點]|立即|马上|馬上)?(?:叫|召|打[電电][話话]叫)(?:救[護护][車车]|白[車车])"
+)
 REPORTED_SPEECH = re.compile(r"故事|小说|小說|电影|電影|假如|如果|(?:她|他|佢)说|(?:她|他|佢)講")
 NEGATED_HELP = re.compile(r"(?:唔使|唔好|不用|不要|不需要).{0,8}(?:救[護护][車车]|白[車车]|[幫帮]我)")
 CONTACT_REQUEST = re.compile(

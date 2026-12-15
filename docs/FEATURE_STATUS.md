@@ -20,4 +20,4 @@
 | P10 | 已实现且验收通过 · 本机 0.6B、事实核验、复杂子问题检索和降级；已实现但待真实验证 · 独立盲评 | [事实核验](../backend/app/services/grounded_reply.py)。[质量诊断](../P10_6_3_QUALITY_ACCEPTANCE.md) · [盲评协议](../P10_4_BLIND_EVALUATION_PROTOCOL.md) | 开发回归不是独立盲评。未审核中文草稿继续保持待审核。 |
 | P11 | 已实现且验收通过 · 多模态输入统一、单轮任务和证据；部分实现 · 跨轮追踪与完整真实设备联动 | [事件上下文](../backend/app/services/multimodal_context.py)、本机 `backend/app/services/session_trace.py`。[P11.1 验收](../P11_1_MULTIMODAL_ACCEPTANCE.md) | 语音确认及授权检查继续必要，实体设备、真实媒体 Provider 和多轮综合实测待完成。 |
 
-[阶段历史索引](../IMPLEMENTATION_STATUS.md)保留原有开发记录。发布前优先处理后期代码的分批版本化、干净检出验证和资产权利核验，然后补齐设备、安全召回及长时间故障恢复。
+[阶段历史索引](../IMPLEMENTATION_STATUS.md)保留原有开发记录；第五阶段本机实测验收、延迟/恢复数据、已知限制及待外部人工硬件验收项见 [FINAL_ACCEPTANCE_REPORT.md](../FINAL_ACCEPTANCE_REPORT.md) 与 [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md)。

@@ -9,10 +9,25 @@ from time import sleep
 import httpx
 import pytest
 
+from app.agents.care_graph import safety
 from app.api.companion import TIME_ORIENTATION_QUERY, time_orientation_reply
 from app.core.config import Settings
 from app.services.companion_routing import route
 from app.services.companion_text import LocalTurnQueue, OpenAICompatibleText, TextModelUnavailable
+
+
+def test_cantonese_plain_text_emergency_triggers_safety_triage():
+    for phrase in (
+        "我心口翳悶抖唔到氣，快啲叫白車！",
+        "我而家抖唔到氣，心口好痛",
+        "我啱啱跌親撞親個頭流好多血",
+    ):
+        gated = safety({"question": phrase, "previous": "", "dialect_original": ""})
+        assert gated.get("reply", {}).get("status") == "needs_clinician", f"Missed Cantonese safety: {phrase}"
+
+    # Reported speech / negated help must not falsely trigger ambulance emergency.
+    safe_neg = safety({"question": "唔使叫白車，我只係睇緊電影講救護車", "previous": "", "dialect_original": ""})
+    assert safe_neg.get("reply") is None
 
 
 def test_time_orientation_mandarin_and_cantonese():
