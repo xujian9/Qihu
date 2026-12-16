@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { ImageTurn } from '../api/experience'
 import type { TextTurn } from '../api/personalMemory'
 import type { Account } from '../types'
 
@@ -8,6 +9,9 @@ export interface ChatMessage {
   dialectOriginal?: string
   answer: string
   turn?: TextTurn
+  imageTurn?: ImageTurn
+  imageUrl?: string
+  imageName?: string
   topic?: string
 }
 

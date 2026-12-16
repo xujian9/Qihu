@@ -32,7 +32,7 @@ from app.services.companion_fallback import (
     companionship_reply,
     unavailable_companionship,
 )
-from app.services.companion_preferences import Cue, settings_for, style_reply
+from app.services.companion_preferences import Cue, persona_prompt, settings_for, style_reply
 from app.services.companion_quality import (
     ORIGINAL_SONG,
     SONG_REQUEST,
@@ -681,8 +681,14 @@ def answer_turn(state: State, elder_id: str, conversation_id: str, body: TextTur
             INJECTION.search(entry[key]) or SENSITIVE.search(entry[key]) for key in ("user", "assistant")
         )]
         history = dialogue_window(safe_turns, model_question, task)
+        persona_hint = ""
+        if role == "elder" and not task:
+            elder_row = db.get(Elder, elder_id, populate_existing=True)
+            if elder_row is not None:
+                persona_hint = persona_prompt(settings_for(elder_row).preferences)
         dialogue_options = {"history": history, "story_action": task,
-                            "story_hint": "historical" if task == "start" and "历史故事" in preference else ""}
+                            "story_hint": "historical" if task == "start" and "历史故事" in preference else "",
+                            "persona_hint": persona_hint}
         previous_model_question = ""
     if (INJECTION.search(model_question) or INJECTION.search(previous_model_question)
             or SENSITIVE.search(model_question) or SENSITIVE.search(previous_model_question)):

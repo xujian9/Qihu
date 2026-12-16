@@ -44,16 +44,36 @@ export interface PhotoSpeech {
 export const moodLabels = { calm: '平静', happy: '开心', sad: '难过', worried: '担心', lonely: '孤单' } as const
 export type Mood = keyof typeof moodLabels
 export interface EmotionCue { mood: Mood; source: 'expressed' | 'corrected'; observed_at: number }
+export type VoiceProfile = 'qihu_family' | 'warm_female' | 'calm_male'
+
 export interface CompanionPreferences {
+  ai_name: string
+  elder_title: string
   form_of_address: 'respectful' | 'friendly'
-  tone: 'warm' | 'direct'
+  tone: 'warm' | 'direct' | 'gentle_patient'
   pace: 'normal' | 'slow'
   length: 'brief' | 'standard'
+  voice_profile: VoiceProfile
+  auto_read: boolean
   familiar_topic: string
   avoided_topic: string
   language: 'zh-CN' | 'zh-HK' | 'en-US'
   family_contact: 'on_request' | 'when_missed'
   activity: string
+}
+
+export interface SpeechCapabilities {
+  engine: string
+  breeze_available: boolean
+  fallback_available: boolean
+  sample_rate: number
+  saved_voices: { id: string; seconds?: number; saved?: boolean }[]
+  profiles: { id: VoiceProfile; label: string; mode: string; available: boolean }[]
+  supported_languages: string[]
+  cantonese_supported: boolean
+  voice_blending_supported: boolean
+  native_speed_control: boolean
+  speed_mechanism: string
 }
 interface PreferencesResult {
   preferences: CompanionPreferences
@@ -169,6 +189,9 @@ export const experience = {
   },
   async media(account: Account) {
     return (await transport.get<{ video: string; authorized_voice: string; image: string; speech: string; vision?: string; asr?: string; asr_languages?: string[] }>(elderPath(account) + '/companion-media')).data
+  },
+  async speechCapabilities(account: Account) {
+    return (await transport.get<SpeechCapabilities>(elderPath(account) + '/companion-media/speech-capabilities')).data
   },
   async dialectQuality(account: Account) {
     return (await transport.get<{ available: boolean; recognized: number; empty: number; unavailable: number }>(

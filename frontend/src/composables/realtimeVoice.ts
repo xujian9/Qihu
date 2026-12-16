@@ -26,6 +26,7 @@ interface Options {
   report?(event: 'completed' | 'cancelled' | 'error', values: VoiceMetrics, errorCode?: string, transcript?: string,
     capture?: DialectTranscript['capture']): void
   language?(): string
+  playbackStartTimeoutMs?: number
 }
 
 export function useRealtimeVoice(
@@ -187,7 +188,7 @@ export function useRealtimeVoice(
       state.value = 'SPEAKING'
       timeout = setTimeout(() => {
         if (current(id)) fail('朗读等待时间太长。您可以阅读文字或再试一次。', 'playback-start-timeout')
-      }, 10_000)
+      }, options.playbackStartTimeoutMs ?? 10_000)
       options.play(reply, {
         onStart() {
           if (!current(id) || state.value !== 'SPEAKING' || playbackStarted.value) return

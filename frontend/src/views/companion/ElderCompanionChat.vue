@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElDialog } from 'element-plus'
-import { ArrowDown, ArrowLeft, ArrowUp, BookHeart, BookOpen, CalendarDays, Check, ChevronDown, Keyboard, MessageCircle, Mic, Moon, Music, Phone, ShieldAlert, Square, Sun, Video, Volume2 } from 'lucide-vue-next'
+import { ArrowDown, ArrowLeft, ArrowUp, BookHeart, BookOpen, CalendarDays, Camera, Check, ChevronDown, ImagePlus, Keyboard, MessageCircle, Mic, Moon, Music, Phone, ShieldAlert, Square, Sun, Video, Volume2, X } from 'lucide-vue-next'
 import Brand from '../../components/common/Brand.vue'
 import LiquidOrb from '../../components/common/LiquidOrb.vue'
 import SafeChatMarkdown from '../../components/common/SafeChatMarkdown.vue'
@@ -10,8 +10,8 @@ import TextTurnEvidence from '../../components/common/TextTurnEvidence.vue'
 import CompanionSettings from '../../components/common/CompanionSettings.vue'
 import ElderMedia from './ElderMedia.vue'
 import { api, errorMessage, mockMode } from '../../api'
-import { localTest, personal, type SpeechOrigin } from '../../api/personalMemory'
-import { experience, moodLabels, type CompanionPreferences, type EmotionCue, type Mood } from '../../api/experience'
+import { localTest, personal, type PersonalRecord, type SpeechOrigin } from '../../api/personalMemory'
+import { experience, moodLabels, type CompanionPreferences, type EmotionCue, type ImageTurn, type Mood, type UploadedImageMeta } from '../../api/experience'
 import { familyAlbumApi, fetchAlbum } from '../../api/familyAlbum'
 import type { FamilyPhoto } from '../../types/album'
 import { createMessageId, useElderChat } from '../../stores/elderChat'
@@ -28,6 +28,7 @@ import { supportsStreamAsr, useStreamAsr } from '../../composables/streamAsr'
 import { useVoiceInput } from '../../composables/voiceInput'
 import { mustEditTranscript, useRealtimeVoice } from '../../composables/realtimeVoice'
 import { useCareToday } from '../../composables/careToday'
+import { useCameraCapture } from '../../composables/cameraCapture'
 
 const session = useSession()
 const ui = useUi()
@@ -48,6 +49,173 @@ watch(() => route.query.prompt, (value) => {
 }, { immediate: true })
 const pending = ref('')
 const error = ref('')
+
+// Inline photo & multi-turn image chat right inside the conversation stream
+const photoInput = ref<HTMLInputElement | null>(null)
+const attachedImageId = ref('')
+const attachedImageUrl = ref('')
+const attachedImageMeta = ref<UploadedImageMeta>()
+const attachedImageSentOnce = ref(false)
+const photoUploading = ref(false)
+const inlineCamera = useCameraCapture()
+const inlineCameraVideo = ref<HTMLVideoElement | null>(null)
+watch(inlineCameraVideo, (el) => { inlineCamera.attach(el) })
+const pendingCaptureFile = ref<File>()
+const pendingCaptureUrl = ref('')
+const storyDraft = ref('')
+const storyBusy = ref(false)
+const storyNotice = ref('')
+const storyCandidate = ref<PersonalRecord>()
+const storyConfirmed = ref(false)
+const allowedPhotoTypes = ['image/jpeg', 'image/png', 'image/webp']
+const maxPhotoBytes = 4 * 1024 * 1024
+
+function formatPhotoBytes(bytes?: number) {
+  if (!bytes || bytes <= 0) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
+function clearPendingCapture() {
+  if (pendingCaptureUrl.value) URL.revokeObjectURL(pendingCaptureUrl.value)
+  pendingCaptureUrl.value = ''
+  pendingCaptureFile.value = undefined
+}
+
+function clearAttachedPhoto() {
+  const prevId = attachedImageId.value
+  const account = session.account
+  if (prevId && account?.elderId) {
+    void experience.deleteImage(account, prevId).catch(() => {})
+  }
+  inlineCamera.stop()
+  clearPendingCapture()
+  attachedImageId.value = ''
+  attachedImageMeta.value = undefined
+  attachedImageSentOnce.value = false
+  photoUploading.value = false
+  storyDraft.value = ''
+  storyNotice.value = ''
+  storyCandidate.value = undefined
+  storyConfirmed.value = false
+  // Note: keep any object URLs already rendered in chat.messages until restart/unmount.
+  attachedImageUrl.value = ''
+}
+
+async function uploadInlinePhoto(file: File) {
+  const account = session.account
+  if (!account?.elderId || mockMode) return
+  error.value = ''
+  if (!allowedPhotoTypes.includes(file.type)) {
+    error.value = `不支持的图片格式（${file.type || '未知格式'}），请选择 JPEG、PNG 或 WebP 照片。`
+    return
+  }
+  if (file.size > maxPhotoBytes) {
+    error.value = `当前图片大小为 ${formatPhotoBytes(file.size)}，超过 4 MB 限制，请换一张较小的照片。`
+    return
+  }
+  clearAttachedPhoto()
+  photoUploading.value = true
+  const previewUrl = URL.createObjectURL(file)
+  attachedImageUrl.value = previewUrl
+  const controller = new AbortController()
+  try {
+    const inspected = await experience.image(account, file, controller.signal, {
+      keepSession: true,
+      conversationId: chat.conversation || undefined,
+    })
+    attachedImageId.value = inspected.image_id || ''
+    attachedImageMeta.value = { ...inspected, filename: inspected.filename || file.name, size_bytes: inspected.size_bytes || file.size }
+    attachedImageSentOnce.value = false
+    void nextTick(() => editor.value?.focus({ preventScroll: true }))
+  } catch (reason) {
+    URL.revokeObjectURL(previewUrl)
+    attachedImageUrl.value = ''
+    error.value = errorMessage(reason)
+  } finally {
+    photoUploading.value = false
+  }
+}
+
+async function onInlinePhotoSelected(event: Event) {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  target.value = ''
+  if (!file) return
+  await uploadInlinePhoto(file)
+}
+
+async function openInlineCamera() {
+  if (pending.value || photoUploading.value) return
+  error.value = ''
+  clearPendingCapture()
+  await inlineCamera.start()
+}
+
+async function captureInlinePhoto() {
+  const file = await inlineCamera.capture()
+  if (!file) return
+  clearPendingCapture()
+  pendingCaptureFile.value = file
+  pendingCaptureUrl.value = URL.createObjectURL(file)
+}
+
+async function confirmInlineCapture() {
+  const file = pendingCaptureFile.value
+  if (!file || photoUploading.value) return
+  clearPendingCapture()
+  await uploadInlinePhoto(file)
+}
+
+async function proposeInlinePhotoMemory() {
+  const account = session.account
+  const imgId = attachedImageId.value
+  const text = storyDraft.value.trim()
+  if (!account?.elderId || !imgId || !text || storyBusy.value) return
+  storyBusy.value = true
+  storyNotice.value = ''
+  error.value = ''
+  try {
+    const res = await experience.proposePhotoMemory(account, imgId, { story: text, title: '照片回忆', category: '家庭故事' })
+    storyCandidate.value = res.candidate as PersonalRecord
+    storyConfirmed.value = false
+    storyNotice.value = '已生成待确认回忆，需您点击「确认记住」后才会保存。'
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    storyBusy.value = false
+  }
+}
+
+async function confirmInlinePhotoMemory() {
+  const account = session.account
+  const cand = storyCandidate.value
+  if (!account?.elderId || !cand || storyBusy.value) return
+  storyBusy.value = true
+  storyNotice.value = ''
+  error.value = ''
+  try {
+    await personal.confirm(account, cand.id)
+    storyConfirmed.value = true
+    storyNotice.value = '这段照片回忆已由您确认并保存，以后聊天可以一起回忆。'
+  } catch (reason) {
+    error.value = errorMessage(reason)
+  } finally {
+    storyBusy.value = false
+  }
+}
+
+async function discardInlinePhotoMemory() {
+  const account = session.account
+  const cand = storyCandidate.value
+  storyCandidate.value = undefined
+  storyConfirmed.value = false
+  storyNotice.value = '已取消保存这段照片回忆。'
+  if (account?.elderId && cand) {
+    await personal.remove(account, cand).catch(() => {})
+  }
+}
 const remember = ref(false)
 const modelConsent = ref(false)
 const localFirst = ref(false)
@@ -112,7 +280,11 @@ const cueBusy = ref(false)
 let cueTimer: ReturnType<typeof setTimeout> | undefined
 const languageChoice = ref<'zh-CN' | 'zh-HK'>()
 const proofLanguage = () => languageChoice.value || preferences.value?.language || 'zh-CN'
-const speechOptions = computed(() => ({ language: proofLanguage() === 'zh-HK' ? 'zh-CN' : proofLanguage(), slow: preferences.value?.pace === 'slow' }))
+const speechOptions = computed(() => ({
+  language: proofLanguage() === 'zh-HK' ? 'zh-CN' : proofLanguage(),
+  slow: preferences.value?.pace === 'slow',
+  voiceProfile: preferences.value?.voice_profile,
+}))
 const { reading, speechError, speak, stop: stopDeviceSpeech } = useSpeech()
 const streamingSpeech = useStreamSpeech()
 const serverSpeech = ref(false)
@@ -167,6 +339,7 @@ const {
 } = useRealtimeVoice({
   request: askVoice,
   confirmAll: true,
+  playbackStartTimeoutMs: 25_000,
   play: ({ text, key }, events) => {
     const account = session.account
     const reveal = () => flushPendingReveal()
@@ -465,6 +638,7 @@ onMounted(() => {
 onUnmounted(() => {
   finishVideo()
   clearPhotoStory()
+  clearAttachedPhoto()
   clearTimeout(cueTimer)
   activeRequest?.abort()
   window.visualViewport?.removeEventListener('resize', syncViewport)
@@ -504,6 +678,7 @@ function restart() {
   stopRealtime()
   cancelVoice()
   stopSpeaking()
+  clearAttachedPhoto()
   speechError.value = ''
   voiceDraft.value = false
   dialectDraft.value = undefined
@@ -580,7 +755,7 @@ async function ask(question: string, signal: AbortSignal, saveMemory: boolean, a
   const urgentOrPrivate = redacted || result.status === 'needs_clinician' || deliveredInVideo || !result.answer.trim()
   if (deferReveal && !urgentOrPrivate) {
     pendingReveal = appendMessage
-  } else if (syncWithSpeech && serverSpeech.value && !urgentOrPrivate) {
+  } else if (syncWithSpeech && serverSpeech.value && preferences.value?.auto_read !== false && !urgentOrPrivate) {
     await new Promise<void>((resolve) => {
       let revealed = false
       const reveal = () => {
@@ -613,6 +788,48 @@ async function askVoice(question: string, signal: AbortSignal, original?: string
   pending.value = question
   if (nearBottom.value) void scrollToLatest()
   try {
+    const account = session.account
+    if (account && attachedImageId.value && !mockMode) {
+      const conversation = chat.conversation || await personal.open(account, signal)
+      signal.throwIfAborted()
+      chat.setConversation(conversation)
+      const imgResult = await experience.imageQuestion(
+        account,
+        { imageId: attachedImageId.value },
+        question,
+        signal,
+        conversation,
+      )
+      signal.throwIfAborted()
+      if (imgResult.image_id) attachedImageId.value = imgResult.image_id
+      const showThumb = !attachedImageSentOnce.value && Boolean(attachedImageUrl.value)
+      const thumbUrl = showThumb ? attachedImageUrl.value : undefined
+      const thumbName = showThumb ? attachedImageMeta.value?.filename : undefined
+      attachedImageSentOnce.value = true
+      if (imgResult.memory_suggestion) {
+        storyDraft.value = storyDraft.value ? `${storyDraft.value} ${question}` : question
+      }
+      const messageId = createMessageId()
+      const key = 'reply-' + messageId
+      const appendImg = () => {
+        chat.append({
+          id: messageId,
+          question,
+          dialectOriginal: original,
+          answer: imgResult.answer,
+          imageTurn: imgResult,
+          imageUrl: thumbUrl,
+          imageName: thumbName,
+        })
+        onMessageAdded()
+      }
+      if (imgResult.status === 'needs_clinician' || !imgResult.answer.trim()) {
+        appendImg()
+      } else {
+        pendingReveal = appendImg
+      }
+      return { key, text: imgResult.answer.trim(), deliveredInVideo: false }
+    }
     const { key, text, deliveredInVideo } = await ask(question, signal, false, false, original, realtimeVoiceOrigin,
       undefined, true, false, true)
     signal.throwIfAborted()
@@ -655,8 +872,10 @@ function correctTranscript() {
 
 async function send() {
   const account = session.account
-  const question = input.value.trim()
-  if (pending.value || voiceBusy.value || realtimeActive.value || !conversationReady.value || !launchable.value || !question || !account) return
+  const rawInput = input.value.trim()
+  const hasPhoto = Boolean(attachedImageId.value && !mockMode)
+  const question = rawInput || (hasPhoto ? '你看看这张照片。' : '')
+  if (pending.value || photoUploading.value || voiceBusy.value || realtimeActive.value || !conversationReady.value || !launchable.value || !question || !account) return
   if (dialectDraft.value && question === dialectDraftToEdit.value) return
   const request = new AbortController()
   const epoch = session.epoch
@@ -671,6 +890,67 @@ async function send() {
       if (request.signal.aborted || epoch !== session.epoch) return
       session.data = workspace
       chat.append({ question, answer: conversation.answer, topic: conversation.topic })
+    } else if (hasPhoto) {
+      if (hasActiveManagedCaption()) await interruptVideoOutput()
+      const conversation = chat.conversation || await personal.open(account, request.signal)
+      request.signal.throwIfAborted()
+      chat.setConversation(conversation)
+      const imgResult: ImageTurn = await experience.imageQuestion(
+        account,
+        { imageId: attachedImageId.value },
+        question,
+        request.signal,
+        conversation,
+      )
+      if (request.signal.aborted || epoch !== session.epoch) return
+      if (imgResult.image_id) attachedImageId.value = imgResult.image_id
+      const showThumb = !attachedImageSentOnce.value && Boolean(attachedImageUrl.value)
+      const thumbUrl = showThumb ? attachedImageUrl.value : undefined
+      const thumbName = showThumb ? attachedImageMeta.value?.filename : undefined
+      attachedImageSentOnce.value = true
+      if (imgResult.memory_suggestion) {
+        storyDraft.value = storyDraft.value ? `${storyDraft.value} ${question}` : question
+      }
+      const messageId = createMessageId()
+      const key = 'reply-' + messageId
+      const appendImgMessage = () => {
+        chat.append({
+          id: messageId,
+          question,
+          answer: imgResult.answer,
+          imageTurn: imgResult,
+          imageUrl: thumbUrl,
+          imageName: thumbName,
+        })
+        onMessageAdded()
+      }
+      const isErr = imgResult.status === 'llm_error' || imgResult.status === 'unavailable' || Boolean(imgResult.error_reason)
+      const shouldSpeak = serverSpeech.value && preferences.value?.auto_read !== false && !isErr && imgResult.status !== 'needs_clinician' && Boolean(imgResult.answer.trim())
+      if (shouldSpeak) {
+        await new Promise<void>((resolve) => {
+          let revealed = false
+          const reveal = () => {
+            if (revealed) return
+            revealed = true
+            appendImgMessage()
+            resolve()
+          }
+          const guard = setTimeout(reveal, 15000)
+          const revealClean = () => { clearTimeout(guard); reveal() }
+          request.signal.addEventListener('abort', revealClean, { once: true })
+          const fallback = () => {
+            revealClean()
+            speak(imgResult.answer, key, session.data?.preferences.voice ?? '温和女声', undefined, speechOptions.value)
+          }
+          void streamingSpeech.play(account, imgResult.answer, {
+            onStart() { revealClean(); reading.value = key },
+            onEnd() { if (reading.value === key) reading.value = '' },
+            onError(message) { revealClean(); speechError.value = message; if (reading.value === key) reading.value = '' },
+          }, speechOptions.value, fallback)
+        })
+      } else {
+        appendImgMessage()
+      }
     } else {
       if (hasActiveManagedCaption()) await interruptVideoOutput()
       await ask(question, request.signal, !voiceDraft.value && remember.value,
@@ -758,7 +1038,7 @@ async function send() {
               <option v-if="proofLanguage() === 'en-US'" value="en-US">英语</option>
             </select>
             <button type="button" class="companion-pill ghost" @click="releaseVoice(); settingsOpen = true">设置</button>
-            <button type="button" class="companion-pill ghost" @click="releaseVoice(); mediaOpen = true">图片与音色</button>
+            <button type="button" class="companion-pill ghost" @click="releaseVoice(); mediaOpen = true">亲情音色</button>
           </div>
         </div>
 
@@ -855,31 +1135,49 @@ async function send() {
 
         <div class="companion-log" role="log" aria-label="对话消息" aria-relevant="additions">
           <template v-for="message in chat.messages" :key="message.id">
-            <div class="companion-message user"><span class="companion-speaker">您</span><div class="companion-bubble">{{ message.question }}
+            <div class="companion-message user"><span class="companion-speaker">您</span><div class="companion-bubble">
+              <img v-if="message.imageUrl" :src="message.imageUrl" :alt="message.imageName || '已发送的照片'" class="companion-msg-photo" />
+              <div>{{ message.question }}</div>
               <details v-if="message.dialectOriginal && message.dialectOriginal !== message.question"><summary>粤语原始转写</summary>{{ message.dialectOriginal }}</details>
             </div></div>
-            <div class="companion-message assistant" :class="{ urgent: message.turn?.status === 'needs_clinician' }">
+            <div class="companion-message assistant" :class="{ urgent: (message.turn?.status || message.imageTurn?.status) === 'needs_clinician' }">
               <span class="companion-speaker">
                 <span class="companion-mark companion-message-mark">
-                  <ShieldAlert v-if="message.turn?.status === 'needs_clinician'" :size="18" aria-hidden="true" />
+                  <ShieldAlert v-if="(message.turn?.status || message.imageTurn?.status) === 'needs_clinician'" :size="18" aria-hidden="true" />
                   <span v-else class="companion-orb companion-orb-small" aria-hidden="true"><span></span><span></span></span>
                 </span>
-                {{ message.turn?.status === 'needs_clinician' ? '需要真人帮助' : '栖护 AI' }}
+                {{ (message.turn?.status || message.imageTurn?.status) === 'needs_clinician' ? '需要真人帮助' : '栖护 AI' }}
               </span>
               <div class="companion-bubble" :data-reply="'reply-' + message.id">
                 <SafeChatMarkdown :text="message.answer" />
-                <small v-if="message.turn?.generated">{{ message.turn.model_source === 'local' ? '由本地 AI 生成' : message.turn.model_source === 'cloud' ? '由云端 AI 生成' : '由 AI 生成' }}{{ message.turn.citation_status ? ' · 来源已核对' : '' }}</small>
+                <small v-if="message.imageTurn">
+                  {{ message.imageTurn.vision_model && message.imageTurn.llm_model ? `${message.imageTurn.vision_model} + ${message.imageTurn.llm_model}` : message.imageTurn.status === 'needs_clinician' ? '安全规则优先提醒' : message.imageTurn.error_reason ? '模型推理异常' : '照片视觉观察' }}
+                </small>
+                <small v-else-if="message.turn?.generated">{{ message.turn.model_source === 'local' ? '由本地 AI 生成' : message.turn.model_source === 'cloud' ? '由云端 AI 生成' : '由 AI 生成' }}{{ message.turn.citation_status ? ' · 来源已核对' : '' }}</small>
                 <small v-else-if="message.turn?.citation_status === 'verified'">由 AI 选取 · 来源已核对</small>
                 <small v-else-if="['call_limit', 'token_budget'].includes(message.turn?.model_error ?? '')">今日模型用量已满 · 栖护提示</small>
                 <small v-else-if="message.turn?.status === 'model_error'">{{ message.turn.model_attempt_source === 'local' ? '本地模型暂未返回可用回复' : message.turn.model_attempt_source === 'cloud' ? '云端模型暂未返回可用回复' : '文字模型暂未返回可用回复' }} · 栖护提示</small>
                 <small v-else-if="message.turn?.status === 'model_unavailable'">{{ message.turn.model_error === 'not_authorized' ? '文字模型未开启 · 栖护提示' : '文字模型暂不可用 · 栖护提示' }}</small>
                 <small v-else-if="message.turn && message.turn.status !== 'needs_clinician'">栖护提示{{ message.turn.evidence.length ? ' · 附核实资料' : '' }}</small>
-                <div v-if="message.turn && message.answer && !realtimeActive" class="companion-playback">
+                <details v-if="message.imageTurn?.vision_observation" class="companion-evidence">
+                  <summary>查看视觉观察摘要 <ChevronDown :size="17" aria-hidden="true" /></summary>
+                  <p>{{ message.imageTurn.vision_observation }}</p>
+                  <p v-if="message.imageTurn.request_id"><small>请求 ID：<code>{{ message.imageTurn.request_id }}</code></small></p>
+                </details>
+                <div v-if="(message.turn || message.imageTurn) && message.answer && !realtimeActive" class="companion-playback">
                   <button type="button" class="elder-secondary companion-listen" :disabled="voiceBusy"
                     @click="speakReply($event, 'reply-' + message.id)">
                     <Square v-if="(streamReading || reading) === 'reply-' + message.id" :size="19" aria-hidden="true" />
                     <Volume2 v-else :size="20" aria-hidden="true" />
                     {{ (streamReading || reading) === 'reply-' + message.id ? '停止朗读' : '听这条回复' }}
+                  </button>
+                  <button
+                    v-if="streamReading === 'reply-' + message.id"
+                    type="button"
+                    class="elder-secondary companion-listen"
+                    @click="streamingSpeech.paused.value ? streamingSpeech.resume() : streamingSpeech.pause()"
+                  >
+                    {{ streamingSpeech.paused.value ? '继续播放' : '暂停' }}
                   </button>
                 </div>
                 <p v-for="entry in message.turn?.citation_status === 'verified' ? message.turn.evidence.filter(({ kind }) => kind === 'personal') : []" :key="entry.id" class="companion-memory">
@@ -928,6 +1226,14 @@ async function send() {
           <div class="companion-live-heading">
             <p role="status"><span class="companion-live-dot" :class="{ capturing: realtimeCapturing }" aria-hidden="true"></span>{{ liveStatus }}</p>
             <button type="button" class="elder-secondary" @click="returnToTyping(true)">切回文字</button>
+          </div>
+          <div v-if="attachedImageId" class="companion-inline-photo-bar">
+            <img v-if="attachedImageUrl" :src="attachedImageUrl" :alt="attachedImageMeta?.filename || '当前照片'" class="companion-inline-thumb" />
+            <div class="companion-inline-meta">
+              <strong>正在语音聊照片：{{ attachedImageMeta?.filename || '当前照片' }}</strong>
+              <span>直接说出关于照片的问题即可连续追问</span>
+            </div>
+            <button type="button" class="companion-pill ghost" @click="clearAttachedPhoto">结束看图</button>
           </div>
           <p v-if="realtimePartial || realtimeFinal" class="companion-live-transcript">
             <strong>{{ realtimeDialect ? '粤语原始转写' : realtimeFinal ? '识别结果' : '实时转写' }}</strong> {{ realtimeFinal || realtimePartial }}
@@ -1000,6 +1306,72 @@ async function send() {
               <p>这些是浏览器事件。有采集记录不代表已检测到声音。</p>
             </div>
           </details>
+          <!-- Inline Live Camera Preview (above composer) -->
+          <div v-if="inlineCamera.state.value !== 'idle'" class="companion-inline-camera">
+            <p role="status">摄像头仅用于当前拍照，拍完或关闭后立即释放，未经您确认不会上传。</p>
+            <video ref="inlineCameraVideo" autoplay playsinline muted aria-label="实时摄像头取景画面" />
+            <div class="companion-inline-camera-actions">
+              <button type="button" class="companion-pill primary" :disabled="inlineCamera.state.value !== 'live' || photoUploading" @click="captureInlinePhoto">拍这一张</button>
+              <button type="button" class="companion-pill" @click="inlineCamera.stop">关闭摄像头</button>
+            </div>
+          </div>
+          <p v-if="inlineCamera.error.value" class="companion-notice" role="alert">{{ inlineCamera.error.value }}</p>
+
+          <!-- Inline Captured Photo Confirmation (NEVER auto-uploaded) -->
+          <div v-if="pendingCaptureFile && pendingCaptureUrl" class="companion-inline-photo-bar pending">
+            <img :src="pendingCaptureUrl" alt="刚拍摄的照片预览" class="companion-inline-thumb" />
+            <div class="companion-inline-meta">
+              <strong>{{ pendingCaptureFile.name }}（待确认上传）</strong>
+              <span>{{ formatPhotoBytes(pendingCaptureFile.size) }} · 点击确认后才会发送给栖护识别</span>
+            </div>
+            <button type="button" class="companion-pill primary" :disabled="photoUploading" @click="confirmInlineCapture">确认使用</button>
+            <button type="button" class="companion-pill" :disabled="photoUploading" @click="openInlineCamera">重拍</button>
+            <button type="button" class="companion-pill ghost" @click="clearPendingCapture"><X :size="16" aria-hidden="true" /></button>
+          </div>
+
+          <!-- Inline Attached Photo Bar (stays active for multi-turn follow-up!) -->
+          <div v-if="attachedImageUrl" class="companion-inline-photo-bar">
+            <img :src="attachedImageUrl" :alt="attachedImageMeta?.filename || '已选照片'" class="companion-inline-thumb" />
+            <div class="companion-inline-meta">
+              <strong>{{ attachedImageMeta?.filename || '已选照片' }}</strong>
+              <span v-if="photoUploading">正在校验并上传照片…</span>
+              <span v-else>{{ formatPhotoBytes(attachedImageMeta?.size_bytes) }} · {{ attachedImageSentOnce ? '正在聊这张照片，可直接继续追问' : '已就绪，可直接点发送或输入问题' }}</span>
+            </div>
+            <button type="button" class="companion-pill" :disabled="Boolean(pending) || photoUploading" @click="photoInput?.click()">换一张</button>
+            <button type="button" class="companion-pill ghost" :disabled="Boolean(pending)" aria-label="结束看图并移除照片" @click="clearAttachedPhoto">
+              <X :size="16" aria-hidden="true" /> {{ attachedImageSentOnce ? '结束看图' : '取消' }}
+            </button>
+          </div>
+
+          <!-- Inline Photo-Story -> Pending Memory Candidate Confirmation -->
+          <div v-if="attachedImageId && (storyDraft || storyCandidate)" class="companion-inline-story">
+            <div class="companion-inline-story-head">
+              <strong>把照片故事整理为待确认回忆（可选）</strong>
+              <span>原图不入长期记忆，仅保存您确认的文字回忆</span>
+            </div>
+            <template v-if="!storyCandidate">
+              <div class="companion-inline-story-row">
+                <input v-model="storyDraft" maxlength="300" aria-label="照片回忆内容" placeholder="补充地点或回忆…" />
+                <button type="button" class="companion-pill primary" :disabled="storyBusy || !storyDraft.trim()" @click="proposeInlinePhotoMemory">
+                  {{ storyBusy ? '整理中…' : '整理为待确认回忆' }}
+                </button>
+              </div>
+            </template>
+            <template v-else>
+              <p>{{ storyCandidate.content }}</p>
+              <div class="companion-inline-story-row">
+                <template v-if="!storyConfirmed">
+                  <button type="button" class="companion-pill primary" :disabled="storyBusy" @click="confirmInlinePhotoMemory">确认记住</button>
+                  <button type="button" class="companion-pill" :disabled="storyBusy" @click="discardInlinePhotoMemory">暂不保存</button>
+                </template>
+                <RouterLink v-else :to="memoryPage" class="companion-pill">去「我的记忆」查看</RouterLink>
+              </div>
+            </template>
+            <small v-if="storyNotice" role="status">{{ storyNotice }}</small>
+          </div>
+
+          <input ref="photoInput" type="file" accept="image/jpeg,image/png,image/webp" class="companion-hidden-file" aria-label="选择一张照片发送到对话" @change="onInlinePhotoSelected" />
+
           <div class="companion-composer" :class="{ 'is-recording': voiceState === 'recording' }">
             <button v-if="voiceSupported && proofLanguage() !== 'zh-HK'" type="button" class="companion-mic" :class="{ recording: voiceState === 'recording' }"
               :disabled="!launchable || Boolean(pending) || voiceState === 'requesting' || voiceState === 'processing'"
@@ -1008,10 +1380,18 @@ async function send() {
               <Mic v-else :size="20" aria-hidden="true" />
               <span>{{ voiceState === 'recording' ? '停止' : voiceState === 'processing' ? '转写中' : '说话' }}</span>
             </button>
-            <textarea ref="editor" v-model="input" aria-label="输入想说的话" placeholder="今天想说些什么？可以直接打字或点左侧说话…" rows="2"
+            <button v-if="!mockMode" type="button" class="companion-photo-btn" :disabled="!launchable || Boolean(pending) || photoUploading || voiceBusy" aria-label="选择照片" @click="photoInput?.click()">
+              <ImagePlus :size="19" aria-hidden="true" />
+              <span>照片</span>
+            </button>
+            <button v-if="!mockMode" type="button" class="companion-photo-btn" :disabled="!launchable || Boolean(pending) || photoUploading || voiceBusy" aria-label="实时拍照" @click="openInlineCamera">
+              <Camera :size="19" aria-hidden="true" />
+              <span>拍照</span>
+            </button>
+            <textarea ref="editor" v-model="input" aria-label="输入想说的话" :placeholder="attachedImageId ? '想问这张照片什么？也可直接点发送…' : '今天想说些什么？可以直接打字、说话或发照片…'" rows="2"
               maxlength="300" :disabled="!launchable" :readonly="Boolean(pending) || voiceBusy" @keydown.enter="onEnter" />
             <span v-if="input.length >= 220" class="companion-char-count" aria-live="polite">{{ input.length }}/300</span>
-            <button type="submit" class="companion-send" :disabled="!launchable || !input.trim() || Boolean(pending) || voiceBusy || !conversationReady || Boolean(dialectDraft && input.trim() === dialectDraftToEdit)">
+            <button type="submit" class="companion-send" :disabled="!launchable || (!input.trim() && !attachedImageId) || Boolean(pending) || photoUploading || voiceBusy || !conversationReady || Boolean(dialectDraft && input.trim() === dialectDraftToEdit)">
               <ArrowUp :size="21" aria-hidden="true" /> {{ pending ? '发送中' : '发送' }}
             </button>
           </div>
@@ -1233,6 +1613,121 @@ async function send() {
   max-height: min(82dvh, 760px);
   overflow: hidden;
   padding: 2px;
+}
+.companion-hidden-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.companion-photo-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  border: 1px solid var(--chat-line);
+  background: var(--chat-surface);
+  color: var(--chat-ink);
+  font-size: 12px;
+  font-weight: 640;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.companion-photo-btn:hover:not(:disabled) { background: var(--chat-soft); }
+.companion-photo-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.companion-msg-photo {
+  display: block;
+  width: min(100%, 260px);
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(160, 130, 100, 0.25);
+}
+.companion-inline-photo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  background: var(--chat-surface);
+  border: 1px solid var(--chat-line);
+}
+.companion-inline-photo-bar.pending {
+  border-color: rgba(196, 127, 23, 0.55);
+  background: rgba(255, 248, 235, 0.92);
+}
+.companion-inline-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--chat-line);
+}
+.companion-inline-meta {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+.companion-inline-meta strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.companion-inline-meta span { color: var(--chat-muted); }
+.companion-inline-camera {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 18px;
+  background: var(--chat-surface);
+  border: 1px solid var(--chat-line);
+}
+.companion-inline-camera video {
+  width: 100%;
+  max-height: 220px;
+  border-radius: 12px;
+  background: #111113;
+  object-fit: cover;
+}
+.companion-inline-camera-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.companion-inline-story {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  border: 1px dashed rgba(140, 90, 60, 0.45);
+  background: rgba(255, 249, 240, 0.92);
+  font-size: 13.5px;
+}
+.companion-inline-story-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.companion-inline-story-head span { color: var(--chat-muted); font-size: 12.5px; }
+.companion-inline-story-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.companion-inline-story-row input {
+  flex: 1 1 200px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--chat-line-strong);
+  background: #ffffff;
+  font: inherit;
 }
 
 @media (max-width: 720px) {

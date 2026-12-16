@@ -164,19 +164,77 @@ class BreezeSpeech:
     def ready(self) -> bool:
         return self.configured or bool(self.fallback and self.fallback.ready())
 
-    def _build_form(self, text: str, slow: bool) -> dict[str, str]:
+    def _build_form(self, text: str, slow: bool, voice_profile: str | None = None) -> dict[str, str]:
         form: dict[str, str] = {"text": text, "cfg_scale": "1", "seed": "42"}
-        if self.voice_id:
+        profile = (voice_profile or "").strip() or ("qihu_family" if self.voice_id else "warm_female")
+        if profile == "qihu_family" and self.voice_id:
             form["voice_id"] = self.voice_id
-        else:
-            direction = self.instruction or "Speak clearly and naturally."
             if slow:
-                direction = f"{direction} 语速更慢、停顿更清晰。"
+                form["instruction"] = "语速放慢，吐字清晰柔和，停顿自然。"
+        elif profile == "calm_male":
+            direction = "一位声音沉稳、温和、吐字清晰的男士，耐心从容地陪伴长辈说话。"
+            if slow:
+                direction += " 语速更慢、停顿更清晰。"
+            form["instruction"] = direction
+        else:
+            direction = self.instruction or "一位声音温暖、柔和、吐字清晰的年轻女性，亲切自然地陪伴长辈说话。"
+            if slow:
+                direction += " 语速更慢、停顿更清晰。"
             form["instruction"] = direction
         return form
 
-    async def _call_breeze(self, text: str, slow: bool) -> bytes:
-        form = self._build_form(text, slow)
+    async def capabilities(self) -> dict:
+        """Probe live Breeze-TTS 2 server to report strictly verified capabilities."""
+        saved_voices: list[dict] = []
+        healthy = False
+        sample_rate = 24000
+        if self.configured:
+            try:
+                async with httpx.AsyncClient(
+                    timeout=httpx.Timeout(1.2, connect=0.6), follow_redirects=False, trust_env=False, transport=self.transport
+                ) as client:
+                    h = await client.get(f"{self.origin}/health")
+                    if h.status_code == 200:
+                        healthy = True
+                        sample_rate = int(h.json().get("sample_rate", 24000))
+                    v = await client.get(f"{self.origin}/v1/voices")
+                    if v.status_code == 200 and isinstance(v.json(), list):
+                        saved_voices = [
+                            {"id": item.get("id", ""), "seconds": item.get("seconds"), "saved": bool(item.get("saved"))}
+                            for item in v.json() if isinstance(item, dict) and item.get("id")
+                        ]
+            except (httpx.HTTPError, OSError, ValueError, TimeoutError):
+                healthy = False
+
+        saved_ids = {v["id"] for v in saved_voices}
+        profiles = []
+        if self.voice_id and (not healthy or self.voice_id in saved_ids):
+            profiles.append({
+                "id": "qihu_family",
+                "label": f"亲情参考音色（{self.voice_id}）",
+                "mode": "voice_clone_direction",
+                "available": healthy and self.voice_id in saved_ids,
+            })
+        profiles.extend([
+            {"id": "warm_female", "label": "温和女声（指令设计）", "mode": "voice_design", "available": healthy},
+            {"id": "calm_male", "label": "沉稳男声（指令设计）", "mode": "voice_design", "available": healthy},
+        ])
+        return {
+            "engine": "breeze-tts-2" if healthy else ("windows-sapi-fallback" if (self.fallback and self.fallback.ready()) else "unavailable"),
+            "breeze_available": healthy,
+            "fallback_available": bool(self.fallback and self.fallback.ready()),
+            "sample_rate": sample_rate,
+            "saved_voices": saved_voices,
+            "profiles": profiles,
+            "supported_languages": ["zh-CN", "en-US"],
+            "cantonese_supported": False,
+            "voice_blending_supported": False,
+            "native_speed_control": False,
+            "speed_mechanism": "instruction_direction + client_playback_rate (0.85x / 1.0x)",
+        }
+
+    async def _call_breeze(self, text: str, slow: bool, voice_profile: str | None = None) -> bytes:
+        form = self._build_form(text, slow, voice_profile=voice_profile)
         timeout = httpx.Timeout(self.timeout_seconds, connect=1.5)
         async with self.slots, httpx.AsyncClient(
             timeout=timeout, follow_redirects=False, trust_env=False, transport=self.transport
@@ -199,12 +257,16 @@ class BreezeSpeech:
                     return pcm16_to_wav(bytes(pcm), sample_rate=sample_rate)
         raise OSError("Breeze-TTS server busy")
 
-    async def synthesize(self, text: str, language: str, slow: bool) -> bytes:
+    async def synthesize(self, text: str, language: str, slow: bool, *, voice_profile: str | None = None) -> bytes:
         if self.configured:
             try:
-                return await self._call_breeze(text, slow)
+                wav = await self._call_breeze(text, slow, voice_profile=voice_profile)
+                self.last_engine = "breeze-tts-2"
+                return wav
             except (httpx.HTTPError, OSError, ValueError, TimeoutError) as exc:
                 log.warning("breeze_tts unavailable, falling back to local speech: %s", type(exc).__name__)
         if self.fallback and self.fallback.ready():
+            self.last_engine = "windows-sapi-fallback"
             return await self.fallback.synthesize(text, language, slow)
+        self.last_engine = "unavailable"
         raise OSError("Local speech unavailable")

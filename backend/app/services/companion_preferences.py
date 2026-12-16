@@ -5,9 +5,9 @@ import re
 from dataclasses import dataclass
 from math import exp2
 from time import time
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
 from app.schemas.contracts import Input
 
@@ -24,11 +24,18 @@ CUE_MOODS = {"开心": "happy", "高兴": "happy", "难过": "sad", "伤心": "s
              "担心": "worried", "紧张": "worried", "孤单": "lonely", "寂寞": "lonely", "平静": "calm"}
 
 
+VoiceProfile = Literal["qihu_family", "warm_female", "calm_male"]
+
+
 class CompanionPreferences(Input):
+    ai_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=16)] = "栖护"
+    elder_title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=12)] = ""
     form_of_address: Literal["respectful", "friendly"] = "respectful"
-    tone: Literal["warm", "direct"] = "warm"
+    tone: Literal["warm", "direct", "gentle_patient"] = "warm"
     pace: Literal["normal", "slow"] = "normal"
     length: Literal["brief", "standard"] = "standard"
+    voice_profile: VoiceProfile = "qihu_family"
+    auto_read: bool = True
     familiar_topic: Literal["none", "family", "music", "garden", "daily"] = "none"
     avoided_topic: Literal["none", "family", "music", "garden", "daily"] = "none"
     language: Literal["zh-CN", "zh-HK", "en-US"] = "zh-CN"
@@ -90,6 +97,23 @@ class Cue:
 
     def public(self):
         return {"mood": self.mood, "source": self.source, "observed_at": self.at}
+
+
+def persona_prompt(preferences: CompanionPreferences) -> str:
+    """Build a safe, bounded persona instruction for local Qwen3-4B companionship."""
+    pronoun = "您" if preferences.form_of_address == "respectful" else "你"
+    call_elder = f"「{preferences.elder_title}」并用「{pronoun}」" if preferences.elder_title else f"「{pronoun}」"
+    tone_desc = {
+        "warm": "语气温和亲切、自然柔和",
+        "direct": "语气简洁明了、直接清楚",
+        "gentle_patient": "语气格外耐心舒缓、用短句慢慢安抚，适合认知障碍长辈阅读",
+    }[preferences.tone]
+    length_desc = "每次尽量用1到2句极短的话回答" if preferences.length == "brief" else "每次用2到3句简短自然的话回答"
+    lang_desc = "优先用简洁易懂的粤语日常表达" if preferences.language == "zh-HK" else "用自然温暖的普通话"
+    return (
+        f"你的名字叫「{preferences.ai_name}」（AI 陪伴助手，始终不冒充真人或家属）。"
+        f"称呼对方为{call_elder}。{tone_desc}，{length_desc}，{lang_desc}。"
+    )
 
 
 def style_reply(base, question, preferences: CompanionPreferences, cue: Cue | None, *, fresh=False, familiar_topic=None):

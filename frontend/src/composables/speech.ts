@@ -7,7 +7,7 @@ export interface PlaybackEvents {
   onError(message: string, code: string): void
 }
 
-export interface SpeechOptions { language?: string; slow?: boolean }
+export interface SpeechOptions { language?: string; slow?: boolean; voiceProfile?: 'qihu_family' | 'warm_female' | 'calm_male' }
 
 export function useSpeech() {
   const reading = ref<string | null>(null)

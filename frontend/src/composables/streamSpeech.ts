@@ -1,26 +1,45 @@
-import { onScopeDispose } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 import { elderPath } from '../api/care'
 import type { Account } from '../types'
 import type { PlaybackEvents, SpeechOptions } from './speech'
 
-interface AudioFrame { type: 'audio'; seq: number; wav: string }
+interface AudioFrame { type: 'audio'; seq: number; wav: string; engine?: string; voice_profile?: string }
 
 export function useStreamSpeech() {
   let controller: AbortController | undefined
   let player: HTMLAudioElement | undefined
   let release: (() => void) | undefined
+  const lastEngine = ref('')
+  const paused = ref(false)
 
   function stop() {
     controller?.abort()
     controller = undefined
+    paused.value = false
     player?.pause()
     release?.()
   }
 
-  function playFrame(message: AudioFrame, events: PlaybackEvents, signal: AbortSignal) {
+  function pause() {
+    if (player && !player.paused) {
+      player.pause()
+      paused.value = true
+    }
+  }
+
+  function resume() {
+    if (player && player.paused) {
+      paused.value = false
+      void player.play().catch(() => {})
+    }
+  }
+
+  function playFrame(message: AudioFrame, events: PlaybackEvents, signal: AbortSignal, slow = false) {
     const bytes = Uint8Array.from(atob(message.wav), (char) => char.charCodeAt(0))
     const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }))
     const audio = new Audio(url)
+    audio.playbackRate = slow ? 0.85 : 1.0
+    if ('preservesPitch' in audio) (audio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true
     player = audio
     return new Promise<void>((resolve, reject) => {
       let settled = false
@@ -36,8 +55,8 @@ export function useStreamSpeech() {
         else resolve()
       }
       release = () => done(new DOMException('已停止', 'AbortError'))
-      audio.onplaying = () => { if (!signal.aborted) events.onStart() }
-      audio.onended = () => done()
+      audio.onplaying = () => { paused.value = false; if (!signal.aborted) events.onStart() }
+      audio.onended = () => { paused.value = false; done() }
       audio.onerror = () => done(new Error('本段朗读不可用'))
       void audio.play().catch(done)
     })
@@ -51,9 +70,11 @@ export function useStreamSpeech() {
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
     try {
       const root = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+      const payload: Record<string, unknown> = { text, language: options.language, slow: options.slow }
+      if (options.voiceProfile) payload.voice_profile = options.voiceProfile
       const response = await fetch(root + elderPath(account) + '/companion-media/speech-stream', {
         method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, language: options.language, slow: options.slow }), signal: current.signal,
+        body: JSON.stringify(payload), signal: current.signal,
       })
       if (!response.ok || !response.body) throw new Error('服务端朗读不可用')
       reader = response.body.getReader()
@@ -73,7 +94,8 @@ export function useStreamSpeech() {
           if (message.type === 'end' && next) { events.onEnd(); return }
           if (message.type !== 'audio') throw new Error('服务端朗读不可用')
           if (message.seq !== next++) throw new Error('音频分段顺序异常')
-          await playFrame(message, { ...events, onStart() { started = true; events.onStart() } }, current.signal)
+          if (typeof message.engine === 'string') lastEngine.value = message.engine
+          await playFrame(message, { ...events, onStart() { started = true; events.onStart() } }, current.signal, Boolean(options.slow))
           boundary = buffer.indexOf('\n')
         }
       }
@@ -91,5 +113,5 @@ export function useStreamSpeech() {
   }
 
   onScopeDispose(stop)
-  return { play, stop }
+  return { play, stop, pause, resume, paused, lastEngine }
 }

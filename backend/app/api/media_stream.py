@@ -18,6 +18,7 @@ from app.core.errors import Problem
 from app.dependencies.security import COOKIE, DB, Actor, principal, rate_limit, redis_call
 from app.repositories.ownership import elder_access
 from app.schemas.contracts import Input
+from app.services.companion_preferences import VoiceProfile, settings_for
 from app.services.dialect_asr import CANTONESE, transcript_warning
 from app.services.dialect_metrics import record_result
 from app.services.dialect_text import NORMALIZER, normalize_cantonese
@@ -39,6 +40,43 @@ class ReadAloud(Input):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     language: Literal["zh-CN", "zh-HK", "en-US"] = "zh-CN"
     slow: bool = False
+    voice_profile: VoiceProfile | None = None
+
+
+@router.get("/speech-capabilities")
+async def speech_capabilities(elder_id: str, request: Request, db: DB, user: Actor):
+    elder_access(db, user, elder_id)
+    provider = getattr(request.app.state, "local_speech", None)
+    if provider is None or not provider.ready():
+        return {
+            "engine": "browser",
+            "breeze_available": False,
+            "fallback_available": False,
+            "sample_rate": 24000,
+            "saved_voices": [],
+            "profiles": [],
+            "supported_languages": ["zh-CN"],
+            "cantonese_supported": False,
+            "voice_blending_supported": False,
+            "native_speed_control": False,
+            "speed_mechanism": "browser_speech_synthesis",
+        }
+    cap_fn = getattr(provider, "capabilities", None)
+    if callable(cap_fn):
+        return await cap_fn()
+    return {
+        "engine": "windows-sapi-fallback",
+        "breeze_available": False,
+        "fallback_available": True,
+        "sample_rate": 24000,
+        "saved_voices": [],
+        "profiles": [],
+        "supported_languages": ["zh-CN", "en-US"],
+        "cantonese_supported": False,
+        "voice_blending_supported": False,
+        "native_speed_control": True,
+        "speed_mechanism": "windows_sapi_rate",
+    }
 
 
 def frame(**data):
@@ -48,10 +86,13 @@ def frame(**data):
 @router.post("/speech-stream")
 def speech_stream(elder_id: str, body: ReadAloud, request: Request, db: DB, user: Actor):
     self_access(db, user, elder_id)
+    elder_row = elder_access(db, user, elder_id)
     rate_limit(request, "speech_stream", 20)
     provider = getattr(request.app.state, "local_speech", None)
     if not provider or not provider.ready():
         raise Problem(503, "speech_unavailable", "服务端普通朗读暂不可用，可使用设备朗读。")
+    saved_prefs = settings_for(elder_row).preferences
+    effective_profile = body.voice_profile or saved_prefs.voice_profile
     segments = split_speech_segments(body.text)
     actor_id, sid = user.id, request.state.sid
     db.rollback()
@@ -72,6 +113,8 @@ def speech_stream(elder_id: str, body: ReadAloud, request: Request, db: DB, user
                             return
                         yield frame(type="audio", seq=seq, text=body.text if seq == 0 else "",
                                     wav=b64encode(audio).decode(),
+                                    engine=getattr(provider, "last_engine", "local_stream"),
+                                    voice_profile=effective_profile,
                                     elapsed_ms=round((perf_counter() - started) * 1000))
                         seq += 1
                 else:
@@ -79,11 +122,16 @@ def speech_stream(elder_id: str, body: ReadAloud, request: Request, db: DB, user
                         if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
                             yield frame(type="error", code="session_changed")
                             return
-                        audio = await provider.synthesize(segment, body.language, body.slow)
+                        try:
+                            audio = await provider.synthesize(segment, body.language, body.slow, voice_profile=effective_profile)
+                        except TypeError:
+                            audio = await provider.synthesize(segment, body.language, body.slow)
                         if redis_call(request.app.state.cache.get, f"qihu:session:{sid}") != actor_id:
                             yield frame(type="error", code="session_changed")
                             return
                         yield frame(type="audio", seq=seq, text=segment, wav=b64encode(audio).decode(),
+                                    engine=getattr(provider, "last_engine", "local_stream"),
+                                    voice_profile=effective_profile,
                                     elapsed_ms=round((perf_counter() - started) * 1000))
                         seq += 1
             yield frame(type="end")
